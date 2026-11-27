@@ -59,10 +59,10 @@ class AxionFlux:
 
         # Get decay and survival probabilities
         surv_prob = np.exp(-self.det_dist / METER_BY_MEV / v_a / tau)
-        decay_prob = (1 - np.exp(-self.det_length / METER_BY_MEV / v_a / tau))
+        decay_prob = -np.expm1(-self.det_length / METER_BY_MEV / v_a / tau)
 
-        self.decay_axion_weight = np.asarray(rescale_factor * wgt * surv_prob * decay_prob, dtype=np.float32)
-        self.scatter_axion_weight = np.asarray(rescale_factor * wgt * surv_prob, dtype=np.float32)
+        self.decay_axion_weight = np.asarray(rescale_factor * wgt * surv_prob * decay_prob, dtype=np.float64)
+        self.scatter_axion_weight = np.asarray(rescale_factor * wgt * surv_prob, dtype=np.float64)
 
     def propagate_iso_vol_int(self, geom: DetectorGeometry, decay_width, rescale_factor=1.0):
         e_a = np.array(self.axion_energy)
@@ -85,8 +85,8 @@ class AxionFlux:
                 * np.exp(-x / METER_BY_MEV / v_a[i] / tau[i]) / (4*pi*x**2)
             vol_integrals.append(geom.integrate(f_int=f))
 
-        self.decay_axion_weight = np.asarray(rescale_factor * wgt * np.array(vol_integrals), dtype=np.float32)
-        self.scatter_axion_weight = np.asarray(rescale_factor * wgt * surv_prob, dtype=np.float32)
+        self.decay_axion_weight = np.asarray(rescale_factor * wgt * np.array(vol_integrals), dtype=np.float64)
+        self.scatter_axion_weight = np.asarray(rescale_factor * wgt * surv_prob, dtype=np.float64)
 
 
 

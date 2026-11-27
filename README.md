@@ -32,6 +32,7 @@ See also requirements.txt; you can use it via ```pip install -r requirements.txt
 - **`C-05` (`form_factors.py`, `prod_xs.py`):** Fixed operator precedence in `nuclear_ff` (`t / (164000 * np.power(a, -2/3))`) so the Tsai nuclear dipole scale $d = 0.164\,\text{GeV}^2 A^{-2/3}$ is in the denominator rather than multiplying by $A^{-2/3}$.
 - **`C-06` (`materials.py`):** Fixed `Material.__init__` so `ndensity` and `ntargets` use `self.density` (loaded from `mat_params.json`, or an explicit user override via `density=...`) instead of the hardcoded default `density=1.0` g/cm$^3$.
 - **`C-07` (`materials.py`):** Removed the erroneous `self.iso*` factor from the mean atomic mass denominator (`np.dot(self.m, self.frac)`) in `Material.ndensity` and `Material.ntargets` (which previously underestimated `Si` by $3\times$ and corrupted multi-element compounds).
+- **`C-61` (`fluxes.py`):** Replaced `1 - np.exp(-x)` with `-np.expm1(-x)` and switched propagated weights from `np.float32` to `np.float64` in `AxionFlux.propagate()` and `propagate_iso_vol_int()`, preventing precision loss / zeroing of decay rates in the very long-lived regime ($\Delta L / \ell_{\text{decay}} \lesssim 10^{-15}$, e.g., keV-scale or loop-suppressed ALP decays) and avoiding `float32` underflow for small per-sample weights ($< 10^{-38}$).
 
 
 # Classes and Methods
