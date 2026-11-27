@@ -32,9 +32,12 @@ def atomic_elastic_ff(t, z):
 #### Photon coupling ####
 
 def free_primakoff_dsigma_dt(t, s, ma, M, g):
-    num = ALPHA * g**2 * (t*(M**2 + s)*ma**2 - (M * ma**2)**2 - t*((s-M**2)**2 + s*t) - t*(t-ma**2)/2)
-    denom = 4*t**2 * ((M + ma)**2 - s)*((M - ma)**2 - s)
-    return heaviside(num/denom, 0.0) * (num / denom)
+    # Free spin-1/2 target Primakoff production dsigma/dt (gamma + N -> a + N), MeV^-4
+    num = ALPHA * g**2 * (t*(M**2 + s)*ma**2 - (M * ma**2)**2 - t*((s-M**2)**2 + s*t) - t*(t-ma**2)**2 / 2)
+    denom = 8 * t**2 * (s - M**2)**2
+    safe_denom = np.where(denom != 0.0, denom, 1.0)
+    val = np.where((t < 0.0) & (s > (M + ma)**2), np.maximum(num / safe_denom, 0.0), 0.0)
+    return float(val) if np.ndim(val) == 0 else val
 
 
 
