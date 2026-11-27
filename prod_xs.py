@@ -154,17 +154,23 @@ def epem_to_alp_photon_dsigma_de(ea, ep, g=1.0, ma=1.0, z=1):
 
 def compton_sigma(eg, g, ma, z=1):
     # Compton scattering total cross section (γ + e- > a + e-)
-    # Taken from 0807.2926. Validated.
-    s = 2*eg*M_E + M_E**2
-    p0 = 0.5*(2*eg*M_E + ma**2)/sqrt(s)
-    k0 = (eg*M_E + M_E**2)/sqrt(s)
-    p = sqrt(p0**2 - ma**2)
-    k = sqrt(s) - k0
-    
-    prefactor = heaviside(eg-ma,0.0)*(z*ALPHA*g**2 / (8*s)) * (p/k)
-    return prefactor * (-3 + (M_E**2 - ma**2)/s + s*power(ma / (2*eg*M_E),2) \
-                        + (1 - (ma**2 / (eg*M_E)) + (ma**2 * (ma**2 - 2*M_E**2)/(2*power(eg*M_E,2)))) \
-                            * (sqrt(s)/p)*log((2*p0*k0 + 2*p*k - ma**2)/(2*p0*k0 - 2*p*k - ma**2)))
+    # Taken from 0807.2926 (Gondolo & Raffelt).
+    eg_arr = np.asarray(eg, dtype=np.float64)
+    eg_min = ma + ma**2 / (2 * M_E)
+    above = eg_arr > eg_min
+    out = np.zeros_like(eg_arr, dtype=np.float64)
+    if np.any(above):
+        e = eg_arr[above]
+        s = 2*e*M_E + M_E**2
+        p0 = 0.5*(2*e*M_E + ma**2)/sqrt(s)
+        k0 = (e*M_E + M_E**2)/sqrt(s)
+        p = sqrt(p0**2 - ma**2)
+        k = sqrt(s) - k0
+        prefactor = (z*ALPHA*g**2 / (8*s)) * (p/k)
+        out[above] = prefactor * (-3 + (M_E**2 - ma**2)/s + 8*s*power(ma / (2*e*M_E), 2)
+                                  + (1 - (ma**2 / (e*M_E)) + (ma**2 * (ma**2 - 2*M_E**2)/(2*power(e*M_E, 2))))
+                                    * (sqrt(s)/p)*log((2*p0*k0 + 2*p*k - ma**2)/(2*p0*k0 - 2*p*k - ma**2)))
+    return float(out) if np.ndim(eg) == 0 else out
 
 
 
