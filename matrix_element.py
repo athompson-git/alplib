@@ -693,9 +693,11 @@ class M2InversePrimakoff(MatrixElement2):
         self.ff2 = AtomicElasticFF(z)
 
     def __call__(self, s, t, coupling_product=1.0):
-        prefactor = 2 * coupling_product**2
+        prefactor = 2 * pi * ALPHA * coupling_product**2
         propagator = power(t, 2)
-        numerator = -t*(2*self.mN**2 * (self.ma**2 - 2*s - t) + 2*self.mN**4 - 2*self.ma**2 * (s + t) + self.ma**4 + 2*s**2 + 2*s*t + t**2)
+        numerator = (-t*(2*self.mN**2 * (self.ma**2 - 2*s - t) + 2*self.mN**4 - 2*self.ma**2 * (s + t)
+                         + self.ma**4 + 2*s**2 + 2*s*t + t**2)
+                     - 2*self.mN**2 * power(self.ma**2 - t, 2))
         return self.ff2(np.sqrt(abs(t))) * prefactor * numerator / propagator
 
 
@@ -712,9 +714,11 @@ class M2Primakoff(MatrixElement2):
         self.ff2 = AtomicElasticFF(z)
 
     def __call__(self, s, t, coupling_product=1.0):
-        prefactor = coupling_product**2
+        prefactor = pi * ALPHA * coupling_product**2
         propagator = power(t, 2)
-        numerator = -t*(2*self.mN**2 * (self.ma**2 - 2*s - t) + 2*self.mN**4 - 2*self.ma**2 * (s + t) + self.ma**4 + 2*s**2 + 2*s*t + t**2)
+        numerator = (-t*(2*self.mN**2 * (self.ma**2 - 2*s - t) + 2*self.mN**4 - 2*self.ma**2 * (s + t)
+                         + self.ma**4 + 2*s**2 + 2*s*t + t**2)
+                     - 2*self.mN**2 * power(self.ma**2 - t, 2))
         return self.ff2(np.sqrt(abs(t))) * prefactor * numerator / propagator
 
 
