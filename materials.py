@@ -39,8 +39,8 @@ class Material:
             self.density = mat_info['density'] if density is None else density  # g/cm^3
             self.fid_mass = fiducial_mass  # kg
             self.volume = volume  # cm^3
-            self.ntargets = self.density * volume / (np.dot(self.m, self.iso*self.frac) / MEV_PER_KG / 1e-3)
-            self.ndensity = self.density / (np.dot(self.m, self.iso*self.frac) / MEV_PER_KG / 1e-3)
+            self.ntargets = self.density * volume / (np.dot(self.m, self.frac) / MEV_PER_KG / 1e-3)
+            self.ndensity = self.density / (np.dot(self.m, self.frac) / MEV_PER_KG / 1e-3)
             self.rad_length = mat_info['rad_length']
         else:
             raise Exception("No such detector in mat_params.json.")

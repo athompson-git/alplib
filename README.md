@@ -31,6 +31,7 @@ See also requirements.txt; you can use it via ```pip install -r requirements.txt
 - **`C-04` (`form_factors.py`):** Fixed the proton dipole scale in `Gelastic_inelastic_over_tsquared` from `0.71` GeV$^2$ to `0.71e6` MeV$^2$, restoring the inelastic nuclear-breakup form factor in exact tree-level dark-photon bremsstrahlung.
 - **`C-05` (`form_factors.py`, `prod_xs.py`):** Fixed operator precedence in `nuclear_ff` (`t / (164000 * np.power(a, -2/3))`) so the Tsai nuclear dipole scale $d = 0.164\,\text{GeV}^2 A^{-2/3}$ is in the denominator rather than multiplying by $A^{-2/3}$.
 - **`C-06` (`materials.py`):** Fixed `Material.__init__` so `ndensity` and `ntargets` use `self.density` (loaded from `mat_params.json`, or an explicit user override via `density=...`) instead of the hardcoded default `density=1.0` g/cm$^3$.
+- **`C-07` (`materials.py`):** Removed the erroneous `self.iso*` factor from the mean atomic mass denominator (`np.dot(self.m, self.frac)`) in `Material.ndensity` and `Material.ntargets` (which previously underestimated `Si` by $3\times$ and corrupted multi-element compounds).
 
 
 # Classes and Methods
