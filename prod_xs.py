@@ -45,7 +45,7 @@ class PrimakoffSigmaFF:
         self.mat = mat
         self.z = mat.z[0]
         self.M = mat.m[0]
-        self.helm_ff = NuclearHelmFF(mat)
+        self.helm_ff = NuclearHelmFF(mat.n[0], mat.z[0])
         self.atomic_ff = ElectronElasticFF(mat)
     
     def dsigma_dt(self, t, s, ma, M, g):
