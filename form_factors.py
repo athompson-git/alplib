@@ -45,7 +45,7 @@ def Gelastic_inelastic_over_tsquared(t, Z, A):
     Gel =  (1./(1. + c1*t))**2 * (1+t/c2)**(-2)
     
     ap2 = (773.*Z**(-2./3) / M_E)**2
-    Ginel = Z/((c1**2 * Z**2)) * np.power((ap2/(1. + ap2*t)), 2.)*((1. + (2.79**2-1.)*t/(4.*M_P**2))/(1. + t/0.71)**4)
+    Ginel = Z/((c1**2 * Z**2)) * np.power((ap2/(1. + ap2*t)), 2.)*((1. + (2.79**2-1.)*t/(4.*M_P**2))/(1. + t/0.71e6)**4)
     
     return Z**2*c1**2*(Gel+Ginel)
 
