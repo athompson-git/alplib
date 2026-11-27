@@ -25,17 +25,18 @@ See also requirements.txt; you can use it via ```pip install -r requirements.txt
 
 # ❗ $\color{red}{\text{Critical Bug Fixes}}$
 
-- **`C-01` (`decay.py`):** Fixed the $\tau < 1$ ($m_a > 2m_f$) 1-loop diphoton function `fp2`/`b1` to use the complex square $f(\tau)^2 = (\frac{\pi}{2} + \frac{i}{2}\ln\frac{1+\sqrt{1-\tau}}{1-\sqrt{1-\tau}})^2$ instead of $|f(\tau)|^2$, and took `abs(g_agamma_eff)` inside `W_gg_loop`.
-- **`C-02` (`couplings.py`):** Fixed `gamma_loop` by removing the spurious factor of 2 in `2*gf/mf`, restoring the missing factor of $1/2$ on the logarithm, and using the complex square $f(\tau)^2$ for $\tau < 1$ to match `decay.py:W_gg_loop`.
-- **`C-03` (`couplings.py`):** Fixed the inverted signs on DFSZ tree-level quark couplings (`cu0 = +cos^2(beta)/3`, `cd0 = +sin^2(beta)/3`) across `Can`, `Cap`, `Capi0`, `gan1_DFSZ`, `gan0_DFSZ`, and `gangae_DFSZ` to match Di Luzio et al. (arXiv:2003.01100).
-- **`C-04` (`form_factors.py`):** Fixed the proton dipole scale in `Gelastic_inelastic_over_tsquared` from `0.71` GeV$^2$ to `0.71e6` MeV$^2$, restoring the inelastic nuclear-breakup form factor in exact tree-level dark-photon bremsstrahlung.
-- **`C-05` (`form_factors.py`, `prod_xs.py`):** Fixed operator precedence in `nuclear_ff` (`t / (164000 * np.power(a, -2/3))`) so the Tsai nuclear dipole scale $d = 0.164\,\text{GeV}^2 A^{-2/3}$ is in the denominator rather than multiplying by $A^{-2/3}$.
-- **`C-06` (`materials.py`):** Fixed `Material.__init__` so `ndensity` and `ntargets` use `self.density` (loaded from `mat_params.json`, or an explicit user override via `density=...`) instead of the hardcoded default `density=1.0` g/cm$^3$.
-- **`C-07` (`materials.py`):** Removed the erroneous `self.iso*` factor from the mean atomic mass denominator (`np.dot(self.m, self.frac)`) in `Material.ndensity` and `Material.ntargets` (which previously underestimated `Si` by $3\times$ and corrupted multi-element compounds).
-- **`C-61` (`fluxes.py`):** Replaced `1 - np.exp(-x)` with `-np.expm1(-x)` and switched propagated weights from `np.float32` to `np.float64` in `AxionFlux.propagate()` and `propagate_iso_vol_int()`, preventing precision loss / zeroing of decay rates in the very long-lived regime ($\Delta L / \ell_{\text{decay}} \lesssim 10^{-15}$, e.g., keV-scale or loop-suppressed ALP decays) and avoiding `float32` underflow for small per-sample weights ($< 10^{-38}$).
-- **`C-38` (`prod_xs.py`):** Fixed `primakoff_sigma` (used by `FluxPrimakoffIsotropic`) to include the missing $1/2$ initial photon polarization average ($\alpha g^2 Z^2 / 4$ instead of $/2$) and replaced the massless-only Creswick expression with the exact massive-ALP screened static-nucleus integral (fixing a $2\times$ overestimate for all Primakoff fluxes and $>10\times$ overestimates near threshold).
-- **`C-55` (`fluxes.py`):** Fixed `FluxBremIsotropic` default `positron_flux` 1D-list `TypeError` crash (which broke `examples/ex4_na64.py`), fixed `is_monoenergetic=True` multi-row broadcasting crashes, and updated `simulate()` to attenuate each binned `[E_i, R_i]` row of both `electron_flux` and `positron_flux` directly (consistent with the binned counts/s convention across `Flux*Isotropic`).
-- **`C-40` (`prod_xs.py`):** Fixed `compton_sigma` by restoring the missing factor of `8` on the $m_a^2$ term (`8*s*(ma/(2*e*M_E))^2`, which previously drove the massive-ALP cross section negative) and enforcing the true kinematic threshold $E_\gamma > m_a + m_a^2/(2 m_e)$ to prevent `NaN`s near threshold.
+- **`C-01` (`decay.py`):** Fixed `fp2`/`b1` for $m_a > 2m_f$ to use the complex square $f(\tau)^2$ instead of $|f(\tau)|^2$, taking the modulus in `W_gg_loop`.
+- **`C-02` (`couplings.py`):** Fixed `gamma_loop` by removing an extra factor of 2, restoring the $1/2$ on the log term, and using complex $f(\tau)^2$ to match `W_gg_loop`.
+- **`C-03` (`couplings.py`):** Fixed inverted signs on DFSZ quark couplings `cu0`/`cd0` across nucleon and pion functions to match Di Luzio et al. (2003.01100).
+- **`C-04` (`form_factors.py`):** Fixed the proton dipole scale in `Gelastic_inelastic_over_tsquared` from `0.71` GeV$^2$ to `0.71e6` MeV$^2$, restoring the inelastic contribution to ETL dark-photon bremsstrahlung.
+- **`C-05` (`form_factors.py`, `prod_xs.py`):** Added missing parentheses in `nuclear_ff` so the Tsai nuclear dipole scale $0.164\,\text{GeV}^2 A^{-2/3}$ stays in the denominator.
+- **`C-06` (`materials.py`):** Fixed `Material.__init__` so `ndensity` and `ntargets` use `self.density` from `mat_params.json` rather than the hardcoded default `1.0` g/cm$^3$.
+- **`C-07` (`materials.py`):** Removed the erroneous `self.iso` factor from `Material.ndensity` and `Material.ntargets`, fixing a $3\times$ underestimate on Si and compound-material errors.
+- **`C-61` (`fluxes.py`):** Used `-np.expm1(-x)` and `float64` in `AxionFlux.propagate()` and `propagate_iso_vol_int()` to prevent precision loss and underflow for very long-lived ALPs.
+- **`C-38` (`prod_xs.py`):** Added the missing $1/2$ photon polarization average and massive-ALP kinematics to `primakoff_sigma`, fixing a $2\times$ overestimate on `FluxPrimakoffIsotropic` and $>10\times$ errors near threshold.
+- **`C-55` (`fluxes.py`):** Fixed `FluxBremIsotropic` crashes on default `positron_flux` and multi-row `is_monoenergetic=True`, and attenuated both binned `electron_flux` and `positron_flux` rows consistently.
+- **`C-40` (`prod_xs.py`):** Restored a missing factor of 8 in `compton_sigma` (which drove massive-ALP cross sections negative) and fixed the threshold to $E_\gamma > m_a + m_a^2/(2m_e)$.
+- **`C-46` (`det_xs.py`):** Removed a spurious cutoff in `icompton_sigma` that zeroed out `ElectronEventGenerator.compton` for $m_a > \sqrt{2}\,m_e$ below $E_a \approx m_a^2/(2m_e)$.
 
 
 # Classes and Methods
