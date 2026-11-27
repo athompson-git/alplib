@@ -37,6 +37,7 @@ See also requirements.txt; you can use it via ```pip install -r requirements.txt
 - **`C-55` (`fluxes.py`):** Fixed `FluxBremIsotropic` crashes on default `positron_flux` and multi-row `is_monoenergetic=True`, and attenuated both binned `electron_flux` and `positron_flux` rows consistently.
 - **`C-40` (`prod_xs.py`):** Restored a missing factor of 8 in `compton_sigma` (which drove massive-ALP cross sections negative) and fixed the threshold to $E_\gamma > m_a + m_a^2/(2m_e)$.
 - **`C-46` (`det_xs.py`):** Removed a spurious cutoff in `icompton_sigma` that zeroed out `ElectronEventGenerator.compton` for $m_a > \sqrt{2}\,m_e$ below $E_a \approx m_a^2/(2m_e)$.
+- **`C-42` (`prod_xs.py`, `fluxes.py`):** Fixed `resonance_sigma` (spin-0 factor $4\pi$ instead of spin-1 $12\pi$, $s = 2m_e(E_++m_e)$, threshold factor) and `resonance_peak` / `FluxResonanceIsotropic.resonance_peak()` (previously off by $8m_e^2/m_a^2$ for pseudoscalars and missing threshold/coupling factors for vectors).
 
 
 # Classes and Methods

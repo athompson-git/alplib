@@ -417,11 +417,15 @@ class FluxResonanceIsotropic(AxionFlux):
         return self.positron_flux_dN_dE(energy_pos) * track_length_prob(energy_pos, energy_res, t)
     
     def resonance_peak(self):
+        # Energy-integrated narrow-width cross section \int sigma(E+) dE+ (MeV^-1)
+        if self.ma <= 2 * M_E:
+            return 0.0
+        beta = sqrt(1 - power(2 * M_E / self.ma, 2))
         if self.boson_type == "pseudoscalar":
-            return 2*pi*M_E*power(self.ge / self.ma, 2) / sqrt(1 - power(2*M_E/self.ma, 2))
+            return pi * self.ge**2 / (4 * M_E * beta)
         elif self.boson_type == "vector":
-            # based on hand calculation equating 1802.04756 formula in the delta func limit
-            return 12*pi*self.ge**2 * ALPHA / M_E / 6
+            # ge = g_V (= e * epsilon for a dark photon), matching brem_dsigma_dx_vector
+            return pi * self.ge**2 * (1 + 2 * power(M_E / self.ma, 2)) / (2 * M_E * beta)
 
     def simulate(self):
         self.axion_energy = []

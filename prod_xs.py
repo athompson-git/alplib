@@ -274,17 +274,28 @@ def brem_sigma_mc(Ee, g, ma, z=1, nsamples=100):
 
 
 def resonance_sigma(ee, ma, g):
-    # Resonant production cross section (e- e+ -> a)
-    s = 2*M_E*ee
-    return (12 * pi / ma**2) * (power(W_ee(g, ma)/2, 2)/((sqrt(s) - ma)**2 + power(W_ee(g, ma)/2, 2)))
+    # Resonant production cross section (e- e+ -> a) for pseudoscalar ALP
+    # ee: incident positron lab energy (MeV)
+    ee_arr = np.asarray(ee, dtype=np.float64)
+    gamma_ee = W_ee(g, ma)
+    out = np.zeros_like(ee_arr, dtype=np.float64)
+    if gamma_ee > 0.0:
+        above = ee_arr > M_E
+        if np.any(above):
+            s = 2 * M_E * (ee_arr[above] + M_E)
+            out[above] = (4 * pi / (s - 4 * M_E**2)) * (
+                ma**2 * gamma_ee**2 / ((s - ma**2)**2 + (ma * gamma_ee)**2)
+            )
+    return float(out) if np.ndim(ee) == 0 else out
 
 
 
 
 def resonance_peak(g, ma):
-    # Returns the peak value of the resonance production cross section (e- e+ -> a)
-    #return pi * g**2 / (2 * M_E)
-    return 2*pi*M_E*power(g / ma, 2) / sqrt(1 - power(2*M_E/ma, 2))
+    # Energy-integrated narrow-width resonant cross section \int sigma(E+) dE+ (MeV^-1)
+    if ma <= 2 * M_E:
+        return 0.0
+    return pi * g**2 / (4 * M_E * sqrt(1 - power(2 * M_E / ma, 2)))
 
 
 
