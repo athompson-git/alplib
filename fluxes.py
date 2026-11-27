@@ -273,15 +273,15 @@ class FluxBremIsotropic(AxionFlux):
     Generator for axion-bremsstrahlung flux
     Takes in a flux of el
     """
-    def __init__(self, electron_flux=[[1.,0.]], positron_flux=[1.,0.], target=Material("W"),
+    def __init__(self, electron_flux=[[1.,0.]], positron_flux=[[1.,0.]], target=Material("W"),
                     target_length=10.0, det_dist=4., det_length=0.2, det_area=0.04,
                     axion_mass=0.1, axion_coupling=1e-3, n_samples=100,
                     is_isotropic=True, loop_decay=False, boson_type="pseudoscalar",
                     max_track_length=5.0, is_monoenergetic=False, **kwargs):
         super().__init__(axion_mass, target, det_dist, det_length, det_area)
         # TODO: Replace A = 2*Z with real numbers of nucleons
-        self.electron_flux = electron_flux
-        self.positron_flux = positron_flux
+        self.electron_flux = np.atleast_2d(np.asarray(electron_flux, dtype=np.float64))
+        self.positron_flux = np.atleast_2d(np.asarray(positron_flux, dtype=np.float64))
         self.boson_type = boson_type
         self.ge = axion_coupling
         self.target_density = target.density  # g/cm3
@@ -308,10 +308,9 @@ class FluxBremIsotropic(AxionFlux):
 
     def electron_positron_flux_attenuated(self, E0, E1):
         if self.is_monoenergetic:
-            el_flux_att = np.array([self.electron_flux[i,1] \
-                                    * track_length_integrated_prob(self.electron_flux[i,0], E1, self.max_t) \
-                            for i in range(self.electron_flux.shape[0])])
-            return el_flux_att
+            lepton_flux = np.vstack([self.electron_flux, self.positron_flux])
+            return np.sum([row[1] * track_length_integrated_prob(row[0], E1, self.max_t)
+                           for row in lepton_flux if row[1] > 0.0])
         return (self.electron_flux_dN_dE(E0) + self.positron_flux_dN_dE(E0)) \
             * track_length_integrated_prob(E0, E1, self.max_t)
 
@@ -342,19 +341,23 @@ class FluxBremIsotropic(AxionFlux):
         self.scatter_axion_weight = []
         self.decay_axion_weight = []
 
+        lepton_flux = np.vstack([self.electron_flux, self.positron_flux])
+        n_e = max(1, int(sqrt(self.n_samples)))
+
         if use_track_length:
-            ep_min = max(self.ma, M_E) #max((self.ma**2 - M_E**2)/(2*M_E), M_E)
-            for i, el in enumerate(self.electron_flux):
-                if el[0] < ep_min:
+            ep_min = max(self.ma, M_E)
+            for el in lepton_flux:
+                if el[0] <= ep_min or el[1] <= 0.0:
                     continue
-                new_energies = np.random.uniform(ep_min, el[0], int(sqrt(self.n_samples)))
+                new_energies = np.random.uniform(ep_min, el[0], n_e)
                 for new_energy in new_energies:
-                    flux_weight = (el[0] - ep_min) * self.electron_positron_flux_attenuated(el[0], new_energy) \
-                        / int(sqrt(self.n_samples))
+                    flux_weight = (el[0] - ep_min) * el[1] \
+                        * track_length_integrated_prob(el[0], new_energy, self.max_t) / n_e
                     self.simulate_single([new_energy, flux_weight])
-            
         else:
-            for i, el in enumerate(self.electron_flux):
+            for el in lepton_flux:
+                if el[1] <= 0.0:
+                    continue
                 self.simulate_single(el)
 
     def propagate(self, new_coupling=None):
