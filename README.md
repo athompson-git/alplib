@@ -33,6 +33,7 @@ See also requirements.txt; you can use it via ```pip install -r requirements.txt
 - **`C-06` (`materials.py`):** Fixed `Material.__init__` so `ndensity` and `ntargets` use `self.density` (loaded from `mat_params.json`, or an explicit user override via `density=...`) instead of the hardcoded default `density=1.0` g/cm$^3$.
 - **`C-07` (`materials.py`):** Removed the erroneous `self.iso*` factor from the mean atomic mass denominator (`np.dot(self.m, self.frac)`) in `Material.ndensity` and `Material.ntargets` (which previously underestimated `Si` by $3\times$ and corrupted multi-element compounds).
 - **`C-61` (`fluxes.py`):** Replaced `1 - np.exp(-x)` with `-np.expm1(-x)` and switched propagated weights from `np.float32` to `np.float64` in `AxionFlux.propagate()` and `propagate_iso_vol_int()`, preventing precision loss / zeroing of decay rates in the very long-lived regime ($\Delta L / \ell_{\text{decay}} \lesssim 10^{-15}$, e.g., keV-scale or loop-suppressed ALP decays) and avoiding `float32` underflow for small per-sample weights ($< 10^{-38}$).
+- **`C-38` (`prod_xs.py`):** Fixed `primakoff_sigma` (used by `FluxPrimakoffIsotropic`) to include the missing $1/2$ initial photon polarization average ($\alpha g^2 Z^2 / 4$ instead of $/2$) and replaced the massless-only Creswick expression with the exact massive-ALP screened static-nucleus integral (fixing a $2\times$ overestimate for all Primakoff fluxes and $>10\times$ overestimates near threshold).
 
 
 # Classes and Methods

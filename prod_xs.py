@@ -97,11 +97,28 @@ def primakoff_sigma_tsai(energy, z, a, ma, g):
 
 
 def primakoff_sigma(eg, g, ma, z, r0 = 2.2e-10 / METER_BY_MEV):
-    # inverse-Primakoff scattering total xs (Creswick et al)
-    # r0: screening parameter
-    prefactor = (g * z)**2 / (2*137)
-    eta2 = r0**2 * eg**2
-    return heaviside(eg-ma, 0.0)*prefactor * (((2*eta2 + 1)/(4*eta2))*log(1+4*eta2) - 1)
+    # Primakoff production total xs (gamma + Z -> a + Z), screened static-nucleus limit (Creswick et al.)
+    # r0: atomic screening length in MeV^-1
+    eg_arr = np.asarray(eg, dtype=np.float64)
+    above = eg_arr > ma
+    prefactor = ALPHA * (g * z)**2 / 4.0
+    out = np.zeros_like(eg_arr, dtype=np.float64)
+    if np.any(above):
+        e = eg_arr[above]
+        beta = np.sqrt((e - ma) * (e + ma)) / e
+        inv_eta2 = 1.0 / (r0 * e)**2
+        a = 1.0 + beta**2 + inv_eta2
+        q_plus2 = (1.0 + beta)**2 + inv_eta2
+        q_minus2 = (1.0 - beta)**2 + inv_eta2
+        eps = 2.0 * beta / a
+        small = eps < 1e-3
+        angular = np.where(
+            small,
+            0.5 * a * (eps**3 / 3.0 + eps**5 / 5.0 + eps**7 / 7.0),
+            0.25 * a * np.log(q_plus2 / q_minus2) - beta,
+        )
+        out[above] = prefactor * angular
+    return float(out) if np.ndim(eg) == 0 else out
 
 
 
