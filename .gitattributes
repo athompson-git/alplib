@@ -1,7 +1,7 @@
 # .gitattributes
 
-# Enforce Unix-style (LF) line endings for all text files
-* text eol=lf
+# Auto-detect text files and enforce Unix-style (LF) line endings
+* text=auto eol=lf
 
 # Common source code files
 *.py     text eol=lf
@@ -41,3 +41,5 @@ environment.yml    text eol=lf
 *.dll    binary
 *.so     binary
 *.pkl    binary
+*.pyc    binary
+.DS_Store binary
