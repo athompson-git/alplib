@@ -67,8 +67,8 @@ def Catau(ma, tanbeta, dfsz_type):
 
 def Can(tanbeta):
     # neutron coupling coefficient for DFSZ models
-    cu0 = -cos(arctan(tanbeta))**2 / 3
-    cd0 = -sin(arctan(tanbeta))**2 / 3
+    cu0 = cos(arctan(tanbeta))**2 / 3
+    cd0 = sin(arctan(tanbeta))**2 / 3
     csea = 0.038*cd0 + 0.012*cu0 + 0.009*cd0 + 0.0035*cu0
     return -0.023 + 0.88*cd0 - 0.39*cu0 - csea
 
@@ -77,8 +77,8 @@ def Can(tanbeta):
 
 def Cap(tanbeta):
     # proton coupling coefficient for DFSZ models
-    cu0 = -cos(arctan(tanbeta))**2 / 3
-    cd0 = -sin(arctan(tanbeta))**2 / 3
+    cu0 = cos(arctan(tanbeta))**2 / 3
+    cd0 = sin(arctan(tanbeta))**2 / 3
     csea = 0.038*cd0 + 0.012*cu0 + 0.009*cd0 + 0.0035*cu0
     return -0.47 + 0.88*cu0 - 0.39*cd0 - csea
 
@@ -87,8 +87,8 @@ def Cap(tanbeta):
 
 def Capi0(tanbeta):
     # pion coupling for DFSZ models
-    cu0 = -cos(arctan(tanbeta))**2 / 3
-    cd0 = -sin(arctan(tanbeta))**2 / 3
+    cu0 = cos(arctan(tanbeta))**2 / 3
+    cd0 = sin(arctan(tanbeta))**2 / 3
     return 0.12 + (cd0 - cu0)/3
 
 
@@ -119,8 +119,8 @@ def gatau_DFSZ(ma, tanbeta, dfsz_type):
 
 
 def gan1_DFSZ(ma, tanbeta):
-    cu0 = -cos(arctan(tanbeta))**2 / 3
-    cd0 = -sin(arctan(tanbeta))**2 / 3
+    cu0 = cos(arctan(tanbeta))**2 / 3
+    cd0 = sin(arctan(tanbeta))**2 / 3
     csea = 0.038*cd0 + 0.012*cu0 + 0.009*cd0 + 0.0035*cu0
     can = -0.023 + 0.88*cd0 - 0.39*cu0 - csea
     cap = -0.47 + 0.88*cu0 - 0.39*cd0 - csea
@@ -131,8 +131,8 @@ def gan1_DFSZ(ma, tanbeta):
 
 
 def gan0_DFSZ(ma, tanbeta):
-    cu0 = -cos(arctan(tanbeta))**2 / 3
-    cd0 = -sin(arctan(tanbeta))**2 / 3
+    cu0 = cos(arctan(tanbeta))**2 / 3
+    cd0 = sin(arctan(tanbeta))**2 / 3
     csea = 0.038*cd0 + 0.012*cu0 + 0.009*cd0 + 0.0035*cu0
     can = -0.023 + 0.88*cd0 - 0.39*cu0 - csea
     cap = -0.47 + 0.88*cu0 - 0.39*cd0 - csea
@@ -158,8 +158,8 @@ def gagamma_DFSZII(ma):
 
 def gangae_DFSZ(ma, tanbeta, dfsz_type="DFSZI"):
     # Combined product of couplings gan * gae
-    cu0 = -cos(arctan(tanbeta))**2 / 3
-    cd0 = -sin(arctan(tanbeta))**2 / 3
+    cu0 = cos(arctan(tanbeta))**2 / 3
+    cd0 = sin(arctan(tanbeta))**2 / 3
     csea = 0.038*cd0 + 0.012*cu0 + 0.009*cd0 + 0.0035*cu0
     cae = Cae(ma, tanbeta, dfsz_type)
     can = -0.023 + 0.88*cd0 - 0.39*cu0 - csea
