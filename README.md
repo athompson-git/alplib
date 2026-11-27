@@ -1,6 +1,6 @@
 ﻿# Welcome to ALPlib.
 
-[![DOI](https://zenodo.org/badge/265690633.svg)](https://zenodo.org/badge/latestdoi/265690633)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.8419292.svg)](https://doi.org/10.5281/zenodo.8419292)
 
 ### This is a python library for performing physics calculations for axion-like-particles (ALPs).
 
@@ -21,6 +21,15 @@ Contact: a.thompson@northwestern.edu
 * mpmath==1.3.0
 
 See also requirements.txt; you can use it via ```pip install -r requirements.txt```.
+
+
+# ❗ $\color{red}{\text{Critical Bug Fixes}}$
+
+- **`C-01` (`decay.py`):** Fixed the $\tau < 1$ ($m_a > 2m_f$) 1-loop diphoton function `fp2`/`b1` to use the complex square $f(\tau)^2 = (\frac{\pi}{2} + \frac{i}{2}\ln\frac{1+\sqrt{1-\tau}}{1-\sqrt{1-\tau}})^2$ instead of $|f(\tau)|^2$, and took `abs(g_agamma_eff)` inside `W_gg_loop`.
+- **`C-02` (`couplings.py`):** Fixed `gamma_loop` by removing the spurious factor of 2 in `2*gf/mf`, restoring the missing factor of $1/2$ on the logarithm, and using the complex square $f(\tau)^2$ for $\tau < 1$ to match `decay.py:W_gg_loop`.
+- **`C-03` (`couplings.py`):** Fixed the inverted signs on DFSZ tree-level quark couplings (`cu0 = +cos^2(beta)/3`, `cd0 = +sin^2(beta)/3`) across `Can`, `Cap`, `Capi0`, `gan1_DFSZ`, `gan0_DFSZ`, and `gangae_DFSZ` to match Di Luzio et al. (arXiv:2003.01100).
+- **`C-04` (`form_factors.py`):** Fixed the proton dipole scale in `Gelastic_inelastic_over_tsquared` from `0.71` GeV$^2$ to `0.71e6` MeV$^2$, restoring the inelastic nuclear-breakup form factor in exact tree-level dark-photon bremsstrahlung.
+- **`C-05` (`form_factors.py`, `prod_xs.py`):** Fixed operator precedence in `nuclear_ff` (`t / (164000 * np.power(a, -2/3))`) so the Tsai nuclear dipole scale $d = 0.164\,\text{GeV}^2 A^{-2/3}$ is in the denominator rather than multiplying by $A^{-2/3}$.
 
 
 # Classes and Methods

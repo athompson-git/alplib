@@ -13,7 +13,7 @@ def nuclear_ff(t, m, z, a):
     # m: nucleus mass
     # z: atomic number
     # a: number of nucleons
-    return (2*m*z**2) / (1 + t / 164000*np.power(a, -2/3))**2
+    return (2*m*z**2) / (1 + t / (164000 * np.power(a, -2/3)))**2
 
 
 
