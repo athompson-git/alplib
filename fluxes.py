@@ -296,7 +296,6 @@ class FluxBremIsotropic(AxionFlux):
 
     def decay_width(self, ge, ma):
         if self.loop_decay:
-            print("Loop width = ", W_gg_loop(ge, ma, M_E))
             return W_ee(ge, ma) + W_gg_loop(ge, ma, M_E)
         else:
             return W_ee(ge, ma)
