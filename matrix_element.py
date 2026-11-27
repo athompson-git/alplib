@@ -32,6 +32,29 @@ class MatrixElement2to3:
     def __call__(self, s, s2, t1, s1, t2):
         return 0.0
 
+    def get_sp_from_mandelstam(self, s, s2, t1, s1, t2):
+        """
+        Convert 2 -> 3 Byckling-Kajantie Mandelstam invariants into pairwise
+        4-momentum scalar products for p_a + p_b -> p_1 + p_2 + p_3:
+            s  = (p_a + p_b)^2
+            s1 = (p_1 + p_2)^2
+            s2 = (p_2 + p_3)^2
+            t1 = (p_a - p_1)^2
+            t2 = (p_b - p_3)^2
+        Returns (papb, pap1, pap2, pap3, pbp1, pbp2, pbp3, p1p2, p1p3, p2p3).
+        """
+        papb = (s - self.ma**2 - self.mb**2) / 2
+        pap1 = (self.ma**2 + self.m1**2 - t1) / 2
+        pap2 = (s1 + t1 - t2 - self.m1**2) / 2
+        pap3 = (s - s1 + t2 - self.mb**2) / 2
+        pbp1 = (s - s2 + t1 - self.ma**2) / 2
+        pbp2 = (s2 - t1 + t2 - self.m3**2) / 2
+        pbp3 = (self.mb**2 + self.m3**2 - t2) / 2
+        p1p2 = (s1 - self.m1**2 - self.m2**2) / 2
+        p1p3 = (s - s1 - s2 + self.m2**2) / 2
+        p2p3 = (s2 - self.m2**2 - self.m3**2) / 2
+        return papb, pap1, pap2, pap3, pbp1, pbp2, pbp3, p1p2, p1p3, p2p3
+
 
 
 
@@ -254,7 +277,7 @@ class M2PairProduction:
         self.ff2 = AtomicPlusNuclearFF(n, z)
         self.ml = ml
 
-    def sub_elements(self, kp1, kp2, kl1, kl2, p1p2, p1l1, p2l1, p1l2, p2l2, case="alp"):
+    def sub_elements(self, kp1, kp2, kl1, kl2, p1p2, p1l1, p2l1, p1l2, p2l2, l1l2, case="alp"):
         if case == "alp":
             m1_2 = -32 * ( (M_E**2 - kp1)*(2*kl2*p2l1 + 2*kl1*p2l2) + (self.ma**2 - 2*M_E**2)*(p2l1*p1l2 + p1l1*p2l2) )
             m2_2 = -32 * ( (M_E**2 - kp2)*(2*kl2*p1l1 + 2*kl1*p1l2) + (self.ma**2 - 2*M_E**2)*(p2l1*p1l2 + p1l1*p2l2) )
@@ -262,9 +285,33 @@ class M2PairProduction:
                             + kp2 * (kl2*p1l1 + kl1*p1l2 - power(M_E*self.mN, 2)) \
                             - 2*kl1*kl2*p1p2 - p2l1*p1l2*self.ma**2 + (M_E**2 - self.ma**2)*p1l1*p2l2 \
                             + p2l1*p1l2*M_E**2 + p1p2*power(M_E*self.ma,2) + power(self.mN*M_E**2, 2) )
-            return m1_2, m2_2, m2_m1
+            return m1_2, m2_2, -m2_m1
+        if case == "alp_v2":
+            m1_2 = 32 * (2*kp1*kl2*p2l1 + kl1*p2l2 - kp2*self.mN**2 \
+                        + self.ma**2 * (-l1l2*M_E**2 - p2l1*p1l2 - p1l1*p2l2 + self.mN**2 * (p1p2 + 2*M_E**2)))
+            m2_2 = 32 * (2 * kp2 * (kl2*p1l1 + kl1*p1l2 + 2*M_E**2 * l1l2 - 4*power(M_E*self.mN,2)) \
+                        - 4*M_E**2 * (kl2*p1l1 - kl1*p1l2) + 2 * self.mN**2 * kp1 * (2*M_E**2 - kp2) \
+                        - self.ma**2 * (M_E**2 * l1l2 + p1l2*p2l1 + p1l1*p2l2) - 4*M_E**4 * l1l2 \
+                        + 4*M_E**2 * (p1l2*p2l1 + p1l1*p2l2) + self.mN**2 * (self.ma**2 - 4*M_E**2)*p1p2 \
+                        + 2*M_E**2 * self.mN**2 * (self.ma**2 + 4*M_E**2))
+            m2_m1 = -32 * (kp1*(kl2*p2l1 - 2*self.mN**2 * kp2 - 2*M_E**2 * l1l2 + 4 * M_E**2 * self.mN**2) \
+                        + kl1*(p2l2*(kp1 + 2*M_E**2) - 2*kl2*(p1p2 + M_E**2) \
+                        + kp2*p1l2) + 2*M_E**2 * kl2*p2l1 + kl2*kp2*p1l1 - 2*M_E**2 * self.mN**2 * kp2 \
+                        - self.ma**2 * (p2l1*p1l2 + p1l1*p2l2 + l1l2*p1p2 + power(M_E*self.mN, 2)))
+            return m1_2/2, m2_2/2, -m2_m1/2  # spin average
         elif case == "vector":
             return 0.0
+        elif case == "alp2411":
+            l1l2 = self.mN**2 #self.mN**2 - M_E**2 - p1p2 - (self.ma**2 / 2) + (kp1 + kp2)/2
+            m1_2 = 32 * (2*self.mN**2 * (kp2*kp1) - 2*kp1*kp2*p2l1 \
+                         - 2*kp1*kl1*p2l2 + self.ma**2 * (-p1p2*self.mN**2 + p2l2*p1l1 \
+                                                          + p1l2*p2l1 + M_E**2 * (l1l2 - 2*self.mN**2)))
+            m2_2 = 32 * (2*kp2*(kp1*self.mN**2 - kl2*p1l1 - kl1*p1l2) \
+                          + self.ma**2 * (-p1p2*self.mN**2 + p2l2*p1l1 \
+                                            + p1l2*p2l1 + M_E**2 * (l1l2 - 2*self.mN**2)))
+            m2_m1 = -32 * (kp2*(-2*self.mN**2 * kp1 + kl2*p1l1 + kl1*p1l2) - 2*kl1*kl2 * (p1p2 + M_E**2) \
+                        + kp1*(kl2*p2l1 + kl1*p2l2) - self.ma**2 * (p2l2*p1l1 + p2l1*p1l2 - p1p2*l1l2) + power(self.mN*M_E*self.ma, 2))
+            return m1_2, m2_2, m2_m1
         elif case == "sm":
             m1_2 = -128.0 * ( kl2*p2l1*(M_E**2 - kp1) + p2l2*(kl1*(M_E**2 - kp1) - M_E**2 * p1l1) - M_E**2 * p1l2*p2l1 )
             m2_2 = -128.0 * ( kl2*p1l1*(M_E**2 - kp2) + p1l2*(kl1*(M_E**2 - kp2) - M_E**2 * p2l1) - M_E**2 * p2l2*p1l1 )
@@ -314,14 +361,20 @@ class M2PairProduction:
         p1l2 = Ep*self.mN - l2_dot_p1
         p2l2 = Em*self.mN - l2_dot_p2
 
-        m1_2, m2_2, m2_m1 = self.sub_elements(kp1, kp2, kl1, kl2, p1p2, p1l1, p2l1, p1l2, p2l2, case)
-
         q2 = self.ma**2 + 2*M_E**2 - 2*kp1 - 2*kp2 + 2*p1p2
+        l1l2 = self.mN**2 - q2/2
+
+        m1_2, m2_2, m2_m1 = self.sub_elements(kp1, kp2, kl1, kl2, p1p2, p1l1, p2l1, p1l2, p2l2, l1l2, case)
 
         propagator1 = q2*(self.ma**2 - 2*kp1)
         propagator2 = q2*(self.ma**2 - 2*kp2)
 
-        prefactor = power(4*pi*ALPHA*coupling, 2) * self.ff2(sqrt(abs(q2)))
+        if case == "alp2411":
+            ff = self.ff2(sqrt(abs(q2)), simple_dipole=True)
+        else:
+            ff = self.ff2(sqrt(abs(q2)))
+
+        prefactor = power(4*pi*ALPHA*coupling, 2) * ff
 
         return prefactor * (m1_2 / power(propagator1, 2) \
                             + m2_2 / power(propagator2, 2) \
@@ -373,46 +426,7 @@ class M2PairProduction:
         return prefactor * m1_2 / power(propagator1, 2), \
                 prefactor * m2_2 / power(propagator2, 2), \
                 prefactor * 2 * m2_m1 / (propagator2*propagator1)
-    
-    def m2_v2(self, Ea, Ep, tp, tm, phi, coupling=1.0):
-        # k: ALP momentum
-        # p1: positron momentum
-        # p2: electron momentum
-        # l1: initial nucleus momentum
-        # l2: final nucleus momentum
-        c1 = cos(tp)
-        c2 = cos(tm)
-        s1 = sin(tp)
-        s2 = sin(tm)
-        cphi = cos(phi)
 
-        p1 = sqrt(Ep**2 - M_E**2)
-        Em = Ea - Ep
-        p2 = sqrt(Em**2 - M_E**2)
-        k = sqrt(Ea**2 - self.ma**2)
-
-        # 3-vector dot products
-        l2_dot_k = self.ma**2 - k*p1*c1 - k*p2*c2
-        l2_dot_p1 = k*p1*c1 - M_E**2 - p1*p2*(s1*s2*cphi + c1*c2)
-        l2_dot_p2 = k*p2*c2 - M_E**2 - p1*p2*(s1*s2*cphi + c1*c2)
-        p1_dot_p2 = p1*p2*(s1*s2*cphi + c1*c2)
-
-        # 4-vector scalar products
-        kl1 = Ea*Ep - k*p1*c1
-        kl2 = Ea*Em - k*p2*c2
-        kp1 = Ea*self.mN
-        kp2 = Ea*self.mN - l2_dot_k
-        l1l2 = Ep*Em - p1_dot_p2
-        l1p1 = Ep*self.mN
-        l2p1 = Em*self.mN
-        l1p2 = Ep*self.mN - l2_dot_p1
-        l2p2 = Em*self.mN - l2_dot_p2
-        p1p2 = self.mN**2
-
-        q2 = self.ma**2 + 2*M_E**2 - 2*kp1 - 2*kp2 + 2*p1p2
-        prefactor = power(4*pi*ALPHA*coupling / q2, 2) * self.ff2(sqrt(abs(q2)))
-        lh = (1/((self.ma**2-2*kl1)**2*(self.ma**2-2*kl2)**2))*16*((2*((p1p2-3*self.mN**2)*M_E**2+2*l1p1*(l2p1+l2p2)-l1l2*(self.mN**2+p1p2))*self.ma**2+Ea*self.mN*(2*(self.mN**2-p1p2)*M_E**2+l1p1*(l2p2-l2p1))+kp2*(2*(self.mN**2-p1p2)*M_E**2+l1p1*(l2p1-l2p2)+4*Ea*(M_E**2+l1l2)*self.mN))*self.ma**4-2*kl2*((2*(p1p2-3*self.mN**2)*M_E**2+l1p1*(self.mN**2+4*l2p1+4*l2p2-p1p2)-2*l1l2*(self.mN**2+p1p2))*self.ma**2+kp2*(-l2p1*M_E**2-p1p2*M_E**2+self.mN*(4*Ea*(M_E**2+l1l2)-l1l2*self.mN)+l1p1*(M_E**2+2*self.ma**2+3*l2p1-l2p2))+Ea*self.mN*(-(-4*self.mN**2+l2p2+3*p1p2)*M_E**2+l1l2*self.mN**2+l1p1*(M_E**2+2*self.ma**2-2*l2p1)))*self.ma**2+4*kl2**3*(M_E**2-l1p1)*self.mN**2+4*kl1**3*(M_E**2+2*kl2-l2p2)*self.mN**2-2*kl1**2*(7*self.mN**2*self.ma**2*M_E**2+2*Ea*l1p1*self.mN*M_E**2-8*kl2**2*self.mN**2+2*l1l2*self.mN**2*self.ma**2-3*l2p2*self.mN**2*self.ma**2-2*l1p1*l2p1*self.ma**2-2*l1p1*l2p2*self.ma**2-2*Ea*l2p2*self.mN*self.ma**2-2*Ea*l1p1*l2p2*self.mN+(l2p2-3*M_E**2)*self.ma**2*p1p2+2*kl2*(2*kp2*(l1p1+l2p1)+self.mN*(2*Ea*(l1p1+l2p2)+self.mN*(M_E**2+4*self.ma**2+l2p2))-(l1p1+l2p2)*p1p2)+2*kp2*(p1p2*M_E**2-(2*M_E**2+l1l2)*self.mN**2-l2p1*self.ma**2+l1p1*(M_E**2+l2p1)))+2*kl2**2*((3*p1p2*M_E**2-(7*M_E**2+2*l1l2)*self.mN**2+l1p1*(3*self.mN**2+2*l2p1+2*l2p2-p1p2))*self.ma**2+2*kp2*(l1p1*(self.ma**2+l2p1)-l2p1*M_E**2)+2*Ea*self.mN*(-(-2*self.mN**2+l2p2+p1p2)*M_E**2+l1l2*self.mN**2+l1p1*(self.ma**2-l2p1)))+kl1*(8*self.mN**2*kl2**3-4*((M_E**2+4*self.ma**2+l1p1+l2p1-l2p2)*self.mN**2+2*Ea*(l1p1+l2p2)*self.mN+2*kp2*(l1p1+l2p1)-(l1p1+l2p1)*p1p2)*kl2**2+2*(((2*M_E**2+4*self.ma**2+2*l2p1-l2p2)*self.mN**2+l1p1*(self.mN**2+4*l2p1+4*l2p2-3*p1p2)-(2*M_E**2+4*l1l2+2*l2p1+l2p2)*p1p2)*self.ma**2+2*Ea*self.mN*(-p1p2*M_E**2-l1l2*self.mN**2+(l1p1+l2p2)*(M_E**2+3*self.ma**2))+2*kp2*(-p1p2*M_E**2+self.mN*(4*Ea*(M_E**2+l1l2)-l1l2*self.mN)+l2p1*(M_E**2+3*self.ma**2)+l1p1*(M_E**2+3*self.ma**2+l2p1-l2p2)))*kl2-self.ma**2*(((-12*M_E**2-4*l1l2+l2p1+l2p2)*self.mN**2+8*l1p1*(l2p1+l2p2)-(-4*M_E**2+4*l1l2+l2p1+l2p2)*p1p2)*self.ma**2+2*kp2*(-3*p1p2*M_E**2-l1p1*(M_E**2+l2p1+l2p2)+4*Ea*l1l2*self.mN+self.mN*(4*(Ea+self.mN)*M_E**2+l1l2*self.mN)+l2p1*(M_E**2+2*self.ma**2))-2*Ea*self.mN*(p1p2*M_E**2+l1l2*self.mN**2+l1p1*(M_E**2-2*l2p2)-l2p2*(M_E*2+2*self.ma**2)))))
-        return prefactor * lh
 
 
 
@@ -758,6 +772,28 @@ class M2AxionPairProduction(MatrixElement2to3):
         super().__init__(mN, ma, mN, ml, ml)
         self.ff2 = AtomicPlusNuclearFF(n, z)
         self.ffp = ProtonFF()
+    
+    def m2_scalar_products(self, s, s2, t1, s1, t2):
+        mA = self.mb
+        ml = self.m2
+        mN = self.ma
+        # p_a = l1 (initial nucleus), p_b = k (ALP),
+        # p_1 = l2 (final nucleus), p_2 = p1 (positron), p_3 = p2 (electron)
+        kl1, l1l2, p1l1, p2l1, kl2, kp1, kp2, p1l2, p2l2, p1p2 = \
+            self.get_sp_from_mandelstam(s, s2, t1, s1, t2)
+
+        m1_2 = 32 * (2*kp1*kl2*p2l1 + kl1*p2l2 - kp2*mN**2 \
+                        + mA**2 * (-l1l2*ml**2 - p2l1*p1l2 - p1l1*p2l2 + mN**2 * (p1p2 + 2*ml**2)))
+        m2_2 = 32 * (2 * kp2 * (kl2*p1l1 + kl1*p1l2 + 2*ml**2 * l1l2 - 4*power(ml*mN,2)) \
+                    - 4*ml**2 * (kl2*p1l1 - kl1*p1l2) + 2 * mN**2 * kp1 * (2*ml**2 - kp2) \
+                    - mA**2 * (ml**2 * l1l2 + p1l2*p2l1 + p1l1*p2l2) - 4*ml**4 * l1l2 \
+                    + 4*ml**2 * (p1l2*p2l1 + p1l1*p2l2) + mN**2 * (mA**2 - 4*ml**2)*p1p2 \
+                    + 2*ml**2 * mN**2 * (mA**2 + 4*ml**2))
+        m2_m1 = -32 * (kp1*(kl2*p2l1 - 2*mN**2 * kp2 - 2*ml**2 * l1l2 + 4 * ml**2 * mN**2) \
+                    + kl1*(p2l2*(kp1 + 2*ml**2) - 2*kl2*(p1p2 + ml**2) \
+                    + kp2*p1l2) + 2*ml**2 * kl2*p2l1 + kl2*kp2*p1l1 - 2*ml**2 * mN**2 * kp2 \
+                    - mA**2 * (p2l1*p1l2 + p1l1*p2l2 + l1l2*p1p2 + power(ml*mN, 2)))
+        return m1_2/2, m2_2/2, -m2_m1/2  # spin average
     
     def __call__(self, s, s2, t1, s1, t2, gae=1.0):
         mA = self.mb
