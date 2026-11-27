@@ -227,11 +227,29 @@ class Scatter2to2MC:
             mc_volume = 4*p1_cm*p3_cm/self.n_samples
         self.dsigma_dcos_cm_wgts = mc_volume * self.dsigma_dt(s, t_rnd)
 
+        # Align CM scattering axis with incoming particle 1 in the CM frame
+        p1_cm_vec = lorentz_boost(self.lv_p1, v_in).get_3momentum().vec
+        p1_cm_norm = np.linalg.norm(p1_cm_vec)
+        e3_hat = p1_cm_vec / p1_cm_norm if p1_cm_norm > 0.0 else np.array([0.0, 0.0, 1.0])
+        if abs(e3_hat[2]) < 1.0 - 1e-12:
+            e1_hat = np.cross(np.array([0.0, 0.0, 1.0]), e3_hat)
+            e1_hat /= np.linalg.norm(e1_hat)
+            e2_hat = np.cross(e3_hat, e1_hat)
+        else:
+            e1_hat = np.array([1.0, 0.0, 0.0])
+            e2_hat = np.array([0.0, np.sign(e3_hat[2]), 0.0])
+
+        sin_th = sin(theta_rnd)
+        cos_th = cos(theta_rnd)
+        p3_cm_vecs = (
+            (p3_cm * sin_th * cos(phi_rnd))[:, None] * e1_hat
+            + (p3_cm * sin_th * sin(phi_rnd))[:, None] * e2_hat
+            + (p3_cm * cos_th)[:, None] * e3_hat
+        )
+
         # Boosts back to original frame
-        self.p3_cm_4vectors = [LorentzVector(e3_cm,
-                            p3_cm*cos(phi_rnd[i])*sin(theta_rnd[i]),
-                            p3_cm*sin(phi_rnd[i])*sin(theta_rnd[i]),
-                            p3_cm*cos(theta_rnd[i])) for i in range(self.n_samples)]
+        self.p3_cm_4vectors = [LorentzVector(e3_cm, p3_cm_vecs[i, 0], p3_cm_vecs[i, 1], p3_cm_vecs[i, 2])
+                               for i in range(self.n_samples)]
         self.p3_lab_4vectors = [lorentz_boost(p3, -v_in) for p3 in self.p3_cm_4vectors]
         self.p3_cm_3vectors = [p3_cm.get_3velocity() for p3_cm in self.p3_cm_4vectors]
         self.p3_lab_3vectors = [p3_lab.get_3velocity() for p3_lab in self.p3_lab_4vectors]

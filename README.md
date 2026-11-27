@@ -39,6 +39,7 @@ See also requirements.txt; you can use it via ```pip install -r requirements.txt
 - **`C-46` (`det_xs.py`):** Removed a spurious cutoff in `icompton_sigma` that zeroed out `ElectronEventGenerator.compton` for $m_a > \sqrt{2}\,m_e$ below $E_a \approx m_a^2/(2m_e)$.
 - **`C-42` (`prod_xs.py`, `fluxes.py`):** Fixed `resonance_sigma` (spin-0 factor $4\pi$ instead of spin-1 $12\pi$, $s = 2m_e(E_++m_e)$, threshold factor) and `resonance_peak` / `FluxResonanceIsotropic.resonance_peak()` (previously off by $8m_e^2/m_a^2$ for pseudoscalars and missing threshold/coupling factors for vectors).
 - **`C-12` (`matrix_element.py`):** Restored the missing $-2 m_N^2 (m_a^2 - t)^2$ numerator term, added $e^2 = 4\pi\alpha$, and fixed the $4\times$ spin/polarization averaging prefactors in `M2Primakoff` and `M2InversePrimakoff`.
+- **`C-30` (`cross_section_mc.py`):** Aligned `Scatter2to2MC.scatter_sim()` CM scattering angles with the boosted incoming particle axis $\hat{p}_1^{\,\text{cm}}$ instead of hardcoding $+\hat{z}$, fixing lab 4-vectors for off-axis beams.
 
 
 # Classes and Methods
