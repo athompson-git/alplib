@@ -296,6 +296,7 @@ class FluxBremIsotropic(AxionFlux):
 
     def decay_width(self, ge, ma):
         if self.loop_decay:
+            print("Loop width = ", W_gg_loop(ge, ma, M_E))
             return W_ee(ge, ma) + W_gg_loop(ge, ma, M_E)
         else:
             return W_ee(ge, ma)
@@ -323,14 +324,14 @@ class FluxBremIsotropic(AxionFlux):
         if ea_max <= self.ma:
             return
         
-        ea_rnd = power(10, np.random.uniform(np.log10(self.ma), np.log10(ea_max), self.n_samples))
+        ea_rnd = power(10, np.random.uniform(np.log10(self.ma), np.log10(ea_max), int(sqrt(self.n_samples))))
 
         if self.boson_type == "pseudoscalar":
-            mc_vol = np.log(10) * ea_rnd *  (np.log10(ea_max) - np.log10(self.ma)) / self.n_samples
+            mc_vol = np.log(10) * ea_rnd *  (np.log10(ea_max) - np.log10(self.ma)) / int(sqrt(self.n_samples))
             diff_br = (self.ntarget_area_density * HBARC**2) * mc_vol * brem_dsigma_dea(ea_rnd, el_energy, self.ge, self.ma, self.target_z)
         elif self.boson_type == "vector":
             x_rnd = ea_rnd / el_energy
-            mc_vol = np.log(10) * x_rnd *  (np.log10(ea_max/el_energy) - np.log10(self.ma/el_energy)) / self.n_samples
+            mc_vol = np.log(10) * x_rnd *  (np.log10(ea_max/el_energy) - np.log10(self.ma/el_energy)) / int(sqrt(self.n_samples))
             diff_br = (self.ntarget_area_density * HBARC**2) * mc_vol * brem_dsigma_dx_vector(x_rnd, self.ge, self.ma, self.target_z)
 
         self.axion_energy.extend(ea_rnd)
@@ -347,9 +348,11 @@ class FluxBremIsotropic(AxionFlux):
             for i, el in enumerate(self.electron_flux):
                 if el[0] < ep_min:
                     continue
-                new_energy = np.random.uniform(ep_min, el[0])
-                flux_weight = (el[0] - ep_min) * self.electron_positron_flux_attenuated(el[0], new_energy) 
-                self.simulate_single([new_energy, flux_weight])
+                new_energies = np.random.uniform(ep_min, el[0], int(sqrt(self.n_samples)))
+                for new_energy in new_energies:
+                    flux_weight = (el[0] - ep_min) * self.electron_positron_flux_attenuated(el[0], new_energy) \
+                        / int(sqrt(self.n_samples))
+                    self.simulate_single([new_energy, flux_weight])
             
         else:
             for i, el in enumerate(self.electron_flux):
@@ -1174,6 +1177,9 @@ class FluxAxionMesonMixing(AxionFlux):
         self.meson_type = meson_type
     
     def photon_coupling(self, f_a):
+        if self.ma > 3 * M_PI0:
+            return 0.0
+    
         # ma < QCD scale
         c_gamma = self.c2 + (5/3)*self.c1 + self.c3 * (
             -1.92
@@ -1226,7 +1232,7 @@ class FluxAxionMesonMixing(AxionFlux):
     def propagate(self, new_fa=None):
         if new_fa is not None:
             total_width = W_gg(self.photon_coupling(new_fa), self.ma) \
-                        + W_agg_hadronic(new_fa, self.ma)
+                        + 1e3 * W_agg_hadronic(new_fa, self.ma)  # factor of 1e3 to rescale [1811.03474] data
             rescale=power(self.f_a/new_fa, 2)
             super().propagate(total_width, rescale)
         else:
