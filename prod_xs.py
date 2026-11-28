@@ -241,23 +241,25 @@ def compton_dsigma_domega(theta, Ea, ma, ge):
 
 def brem_dsigma_dea_domega(Ea, thetaa, Ee, g, ma, z):
     # Differential cross section d^2 Sigma/(dE_a dOmega) for ALP bremsstrahlung (e- Z -> e- Z a)
-    # Tsai, 1986
-    theta_max = max(sqrt(ma*M_E)/Ee, power(ma/Ee, 3/2))
-    x = Ea / Ee
+    # Tsai, 1986 (PRD 34, 1326, Eq. 2.10)
+    valid = (Ea > ma) & (Ea < Ee - M_E) & (thetaa >= 0.0) & (thetaa <= pi)
+    x = np.where(valid, Ea / Ee, 0.5)
     l = (Ee * thetaa / M_E)**2
     U = l*x*M_E**2 + x*M_E**2 + ((1-x)*ma**2) / x
     tmin = (U / (2*Ee*(1-x)))**2
     a = 111*power(z, -1/3)/M_E
     aPrime = 773*power(z, -2/3)/M_E
 
-    # form factor 
-    chi = z**2 * (log(power(a*M_E*(1+l),2) / (a**2 * tmin + 1)) - 1) \
-        + z * (log(power(aPrime*M_E*(1+l),2) / (aPrime**2 * tmin + 1)) - 1)
+    # Atomic elastic + inelastic form factor chi (Tsai 1986 Eq. 2.10)
+    chi = z**2 * (log((a*M_E)**2 * (1+l) / (a**2 * tmin + 1)) - 1) \
+        + z * (log((aPrime*M_E)**2 * (1+l) / (aPrime**2 * tmin + 1)) - 1)
 
-    prefactor = heaviside(chi, 0.0) * heaviside(theta_max - thetaa, 0.0) * ((ALPHA * g)**2 / (4*pi**2)) * Ee / U**2
+    prefactor = ((ALPHA * g)**2 / (4*pi**2)) * Ee / U**2
+    bracket = (x**3 - 2*(ma*x)**2 * (1-x)/U
+               + 2*(ma/U)**2 * (x*(ma*(1-x))**2 + M_E**2 * x**3 * (1-x)))
 
-    return chi * prefactor * (x**3 - 2*(ma*x)**2 * (1-x)/U  \
-                                + 2*(ma/U)**2 * (x*(ma*(1-x))**2 + M_E**2 * x**3 * (1-x)))
+    val = np.where(valid & (chi > 0.0), chi * prefactor * bracket, 0.0)
+    return float(val) if np.ndim(val) == 0 else val
 
 
 

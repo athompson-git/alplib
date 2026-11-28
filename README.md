@@ -42,6 +42,7 @@ See also requirements.txt; you can use it via ```pip install -r requirements.txt
 - **`C-30` (`cross_section_mc.py`):** Aligned `Scatter2to2MC.scatter_sim()` CM scattering angles with the boosted incoming particle axis $\hat{p}_1^{\,\text{cm}}$ instead of hardcoding $+\hat{z}$, fixing lab 4-vectors for off-axis beams.
 - **`C-36` (`prod_xs.py`):** Fixed `free_primakoff_dsigma_dt` to use the forward-Primakoff flux/polarization denominator $8 t^2 (s - M^2)^2$ instead of inverse-Primakoff $4 t^2 \lambda(s, m_a^2, M^2)$ and restored the missing square on $(t - m_a^2)^2$.
 - **`C-37` (`prod_xs.py`):** Fixed `PrimakoffSigmaFF` to use coherent `AtomicPlusNuclearFF` screening (replacing unscreened `helm_ff + atomic_ff`), exact CM $t_{\min,\max}$ limits with log-$|t|$ integration, threshold checks, and full compound-material species weighting.
+- **`C-44` (`prod_xs.py`):** Removed the unphysical `theta_max` cutoff and fixed the squared `(1 + l)` factor in `brem_dsigma_dea_domega`, resolving a $>2500\times$ underestimate and matching `brem_dsigma_dea` in the complete-screening limit.
 
 
 # Classes and Methods
