@@ -269,7 +269,7 @@ class M2VectorScalarPrimakoffIncoherent(MatrixElement2):
 
 class M2PairProduction:
     """
-    a + N -> e+ e- N    ALP-driven pair production
+    a + N -> e+ e- N    ALP-driven pair production (and SM Bethe-Heitler for case="sm")
     """
     def __init__(self, ma, mN, n, z, ml=M_E):
         self.ma = ma
@@ -278,154 +278,119 @@ class M2PairProduction:
         self.ml = ml
 
     def sub_elements(self, kp1, kp2, kl1, kl2, p1p2, p1l1, p2l1, p1l2, p2l2, l1l2, case="alp"):
+        ml2 = self.ml**2
+        mN2 = self.mN**2
         if case == "alp":
-            m1_2 = -32 * ( (M_E**2 - kp1)*(2*kl2*p2l1 + 2*kl1*p2l2) + (self.ma**2 - 2*M_E**2)*(p2l1*p1l2 + p1l1*p2l2) )
-            m2_2 = -32 * ( (M_E**2 - kp2)*(2*kl2*p1l1 + 2*kl1*p1l2) + (self.ma**2 - 2*M_E**2)*(p2l1*p1l2 + p1l1*p2l2) )
-            m2_m1 = -32 * ( kp1 * (kl2*p2l1 + kl1*p2l2 - power(M_E*self.mN, 2)) \
-                            + kp2 * (kl2*p1l1 + kl1*p1l2 - power(M_E*self.mN, 2)) \
-                            - 2*kl1*kl2*p1p2 - p2l1*p1l2*self.ma**2 + (M_E**2 - self.ma**2)*p1l1*p2l2 \
-                            + p2l1*p1l2*M_E**2 + p1p2*power(M_E*self.ma,2) + power(self.mN*M_E**2, 2) )
-            return m1_2, m2_2, -m2_m1
-        if case == "alp_v2":
-            m1_2 = 32 * (2*kp1*kl2*p2l1 + kl1*p2l2 - kp2*self.mN**2 \
-                        + self.ma**2 * (-l1l2*M_E**2 - p2l1*p1l2 - p1l1*p2l2 + self.mN**2 * (p1p2 + 2*M_E**2)))
-            m2_2 = 32 * (2 * kp2 * (kl2*p1l1 + kl1*p1l2 + 2*M_E**2 * l1l2 - 4*power(M_E*self.mN,2)) \
-                        - 4*M_E**2 * (kl2*p1l1 - kl1*p1l2) + 2 * self.mN**2 * kp1 * (2*M_E**2 - kp2) \
-                        - self.ma**2 * (M_E**2 * l1l2 + p1l2*p2l1 + p1l1*p2l2) - 4*M_E**4 * l1l2 \
-                        + 4*M_E**2 * (p1l2*p2l1 + p1l1*p2l2) + self.mN**2 * (self.ma**2 - 4*M_E**2)*p1p2 \
-                        + 2*M_E**2 * self.mN**2 * (self.ma**2 + 4*M_E**2))
-            m2_m1 = -32 * (kp1*(kl2*p2l1 - 2*self.mN**2 * kp2 - 2*M_E**2 * l1l2 + 4 * M_E**2 * self.mN**2) \
-                        + kl1*(p2l2*(kp1 + 2*M_E**2) - 2*kl2*(p1p2 + M_E**2) \
-                        + kp2*p1l2) + 2*M_E**2 * kl2*p2l1 + kl2*kp2*p1l1 - 2*M_E**2 * self.mN**2 * kp2 \
-                        - self.ma**2 * (p2l1*p1l2 + p1l1*p2l2 + l1l2*p1p2 + power(M_E*self.mN, 2)))
-            return m1_2/2, m2_2/2, -m2_m1/2  # spin average
-        elif case == "vector":
-            return 0.0
-        elif case == "alp2411":
-            l1l2 = self.mN**2 #self.mN**2 - M_E**2 - p1p2 - (self.ma**2 / 2) + (kp1 + kp2)/2
-            m1_2 = 32 * (2*self.mN**2 * (kp2*kp1) - 2*kp1*kp2*p2l1 \
-                         - 2*kp1*kl1*p2l2 + self.ma**2 * (-p1p2*self.mN**2 + p2l2*p1l1 \
-                                                          + p1l2*p2l1 + M_E**2 * (l1l2 - 2*self.mN**2)))
-            m2_2 = 32 * (2*kp2*(kp1*self.mN**2 - kl2*p1l1 - kl1*p1l2) \
-                          + self.ma**2 * (-p1p2*self.mN**2 + p2l2*p1l1 \
-                                            + p1l2*p2l1 + M_E**2 * (l1l2 - 2*self.mN**2)))
-            m2_m1 = -32 * (kp2*(-2*self.mN**2 * kp1 + kl2*p1l1 + kl1*p1l2) - 2*kl1*kl2 * (p1p2 + M_E**2) \
-                        + kp1*(kl2*p2l1 + kl1*p2l2) - self.ma**2 * (p2l2*p1l1 + p2l1*p1l2 - p1p2*l1l2) + power(self.mN*M_E*self.ma, 2))
+            ma2 = self.ma**2
+            # Exact spin-averaged 4D Dirac trace for a(k) + N(l1) -> l+(p1) + l-(p2) + N(l2)
+            m1_2 = 16.0 * (
+                2*kp1*(kl2*p2l1 + kl1*p2l2 - mN2*kp2)
+                + ma2*(mN2*p1p2 - p2l1*p1l2 - p2l2*p1l1 + ml2*(2*mN2 - l1l2))
+            )
+            m2_2 = 16.0 * (
+                2*kp2*(kl2*p1l1 + kl1*p1l2 - mN2*kp1)
+                + ma2*(mN2*p1p2 - p1l1*p2l2 - p1l2*p2l1 + ml2*(2*mN2 - l1l2))
+            )
+            m2_m1 = 16.0 * (
+                kp2*(-2*mN2*kp1 + kl2*p1l1 + kl1*p1l2)
+                - 2*kl1*kl2*(p1p2 + ml2)
+                + kp1*(kl2*p2l1 + kl1*p2l2)
+                - ma2*(p2l2*p1l1 + p2l1*p1l2 - p1p2*l1l2)
+                + mN2*ml2*ma2
+            )
             return m1_2, m2_2, m2_m1
         elif case == "sm":
-            m1_2 = -128.0 * ( kl2*p2l1*(M_E**2 - kp1) + p2l2*(kl1*(M_E**2 - kp1) - M_E**2 * p1l1) - M_E**2 * p1l2*p2l1 )
-            m2_2 = -128.0 * ( kl2*p1l1*(M_E**2 - kp2) + p1l2*(kl1*(M_E**2 - kp2) - M_E**2 * p2l1) - M_E**2 * p2l2*p1l1 )
-            m2_m1 = -64.0 * ( -kp1*(p2l1*(p1l2 - 2*p2l2) + p1l1*p2l2 + (M_E*self.mN)**2) \
-                            - kp2*(p1l1*(p2l2 - 2*p1l2) + p2l1*p1l2 + (M_E*self.mN)**2) \
-                            + p2l2*(M_E**2 * (kl1 + p1l1 - 2*p2l1) - p1p2*(kl1 - 2*p1l1)) \
-                            + M_E**2 * (kl2*p1l1 + kl1*p1l2 + kl2*p2l1 + p2l1*p1l2 - 2*p1l1*p1l2) \
-                            - kl2*p1l1*p1p2 - kl2*p2l1*p1p2 - kl1*p1p2*p1l2 + 2*p2l1*p1p2*p1l2 \
-                            - power(M_E*self.mN, 2)*p1p2 + power(M_E, 4)*power(self.mN, 2))
+            # Exact spin/polarization-averaged 4D Dirac trace for gamma(k) + N(l1) -> l+(p1) + l-(p2) + N(l2)
+            m1_2 = -32.0 * (
+                mN2*(kp1*kp2 + 2*kp1*ml2 + kp2*ml2 - 2*ml2**2 - ml2*p1p2)
+                - kl1*(kp1 + ml2)*p2l2 - kl2*(kp1 + ml2)*p2l1
+                - kp1*l1l2*ml2 + l1l2*ml2**2 + ml2*(p1l1*p2l2 + p1l2*p2l1)
+            )
+            m2_2 = -32.0 * (
+                mN2*(kp1*kp2 + kp1*ml2 + 2*kp2*ml2 - 2*ml2**2 - ml2*p1p2)
+                - kl1*(kp2 + ml2)*p1l2 - kl2*(kp2 + ml2)*p1l1
+                - kp2*l1l2*ml2 + l1l2*ml2**2 + ml2*(p1l1*p2l2 + p1l2*p2l1)
+            )
+            m2_m1 = 16.0 * (
+                mN2*(kp1*(ml2 + 2*p1p2) + kp2*(ml2 + 2*p1p2) - 4*ml2*p1p2 - 2*p1p2**2)
+                - 2*kl1*kl2*ml2 - p1p2*(kl1*(p1l2 + p2l2) + kl2*(p1l1 + p2l1))
+                - kp1*(l1l2*ml2 + p1l1*p2l2 + p1l2*p2l1 - 2*p2l1*p2l2)
+                - kp2*(l1l2*ml2 + p1l1*p2l2 + p1l2*p2l1 - 2*p1l1*p1l2)
+                + 2*l1l2*ml2*p1p2 + 2*p1p2*(p1l1*p2l2 + p1l2*p2l1)
+            )
             return m1_2, m2_2, m2_m1
         else:
-            print("case=", case, " not found in M2PairProduction.")
-            raise Exception()
+            raise ValueError(f"case={case!r} not found in M2PairProduction (expected 'alp' or 'sm').")
 
+    def _compute_terms(self, Ea, Ep, tp, tm, phi, coupling=1.0, case="alp"):
+        # k: ALP (or photon for case="sm") momentum
+        # p1: positron momentum; p2: electron momentum
+        # l1: initial nucleus momentum; l2: final nucleus momentum
+        ma_eff = 0.0 if case == "sm" else self.ma
+        ml = self.ml
+        Em = Ea - Ep
+        valid = (Ea > ma_eff) & (Ea > 2*ml) & (Ep > ml) & (Em > ml)
 
-    def m2(self, Ea, Ep, tp, tm, phi, coupling=1.0, case="alp"):
-        # k: ALP momentum
-        # p1: positron momentum
-        # p2: electron momentum
-        # l1: initial nucleus momentum
-        # l2: final nucleus momentum
+        Ea_s = np.where(valid, Ea, max(ma_eff, 2*ml) + 1.0)
+        Ep_s = np.where(valid, Ep, ml + 0.5)
+        Em_s = np.where(valid, Em, ml + 0.5)
+
         c1 = cos(tp)
         c2 = cos(tm)
         s1 = sin(tp)
         s2 = sin(tm)
         cphi = cos(phi)
 
-        p1 = sqrt(Ep**2 - M_E**2)
-        Em = Ea - Ep
-        p2 = sqrt(Em**2 - M_E**2)
-        k = sqrt(Ea**2 - self.ma**2)
+        p1 = sqrt(Ep_s**2 - ml**2)
+        p2 = sqrt(Em_s**2 - ml**2)
+        k = sqrt(Ea_s**2 - ma_eff**2)
 
-        # 3-vector dot products
-        l2_dot_k = k**2 - k*p1*c1 - k*p2*c2
-        l2_dot_p1 = k*p1*c1 - M_E**2 - p1*p2*(s1*s2*cphi + c1*c2)
-        l2_dot_p2 = k*p2*c2 - M_E**2 - p1*p2*(s1*s2*cphi + c1*c2)
+        # 3-vector dot products (l2_vec = k_vec - p1_vec - p2_vec)
         p1_dot_p2 = p1*p2*(s1*s2*cphi + c1*c2)
+        l2_dot_k = k**2 - k*p1*c1 - k*p2*c2
+        l2_dot_p1 = k*p1*c1 - p1**2 - p1_dot_p2
+        l2_dot_p2 = k*p2*c2 - p2**2 - p1_dot_p2
 
         # 4-vector scalar products
-        kp1 = Ea*Ep - k*p1*c1
-        kp2 = Ea*Em - k*p2*c2
-        kl1 = Ea*self.mN
-        kl2 = Ea*self.mN - l2_dot_k
-        p1p2 = Ep*Em - p1_dot_p2
-        p1l1 = Ep*self.mN
-        p2l1 = Em*self.mN
-        p1l2 = Ep*self.mN - l2_dot_p1
-        p2l2 = Em*self.mN - l2_dot_p2
+        kp1 = Ea_s*Ep_s - k*p1*c1
+        kp2 = Ea_s*Em_s - k*p2*c2
+        kl1 = Ea_s*self.mN
+        kl2 = Ea_s*self.mN - l2_dot_k
+        p1p2 = Ep_s*Em_s - p1_dot_p2
+        p1l1 = Ep_s*self.mN
+        p2l1 = Em_s*self.mN
+        p1l2 = Ep_s*self.mN - l2_dot_p1
+        p2l2 = Em_s*self.mN - l2_dot_p2
 
-        q2 = self.ma**2 + 2*M_E**2 - 2*kp1 - 2*kp2 + 2*p1p2
+        q2 = ma_eff**2 + 2*ml**2 - 2*kp1 - 2*kp2 + 2*p1p2
         l1l2 = self.mN**2 - q2/2
 
-        m1_2, m2_2, m2_m1 = self.sub_elements(kp1, kp2, kl1, kl2, p1p2, p1l1, p2l1, p1l2, p2l2, l1l2, case)
+        m1_2, m2_2, m2_m1 = self.sub_elements(kp1, kp2, kl1, kl2, p1p2, p1l1, p2l1, p1l2, p2l2, l1l2, case=case)
 
-        propagator1 = q2*(self.ma**2 - 2*kp1)
-        propagator2 = q2*(self.ma**2 - 2*kp2)
+        propagator1 = q2*(ma_eff**2 - 2*kp1)
+        propagator2 = q2*(ma_eff**2 - 2*kp2)
+        ok = valid & (propagator1 != 0.0) & (propagator2 != 0.0)
+        prop1_s = np.where(ok, propagator1, 1.0)
+        prop2_s = np.where(ok, propagator2, 1.0)
 
-        if case == "alp2411":
-            ff = self.ff2(sqrt(abs(q2)), simple_dipole=True)
-        else:
-            ff = self.ff2(sqrt(abs(q2)))
+        ff = self.ff2(sqrt(abs(q2)))
 
         prefactor = power(4*pi*ALPHA*coupling, 2) * ff
+        t1 = np.where(ok, prefactor * m1_2 / power(prop1_s, 2), 0.0)
+        t2 = np.where(ok, prefactor * m2_2 / power(prop2_s, 2), 0.0)
+        t12 = np.where(ok, prefactor * 2 * m2_m1 / (prop2_s * prop1_s), 0.0)
+        return t1, t2, t12
 
-        return prefactor * (m1_2 / power(propagator1, 2) \
-                            + m2_2 / power(propagator2, 2) \
-                            + 2 * m2_m1 / propagator2 / propagator1)
+    def m2(self, Ea, Ep, tp, tm, phi, coupling=1.0, case="alp"):
+        t1, t2, t12 = self._compute_terms(Ea, Ep, tp, tm, phi, coupling=coupling, case=case)
+        val = t1 + t2 + t12
+        return float(val) if np.ndim(val) == 0 else val
 
     def m2_separated(self, Ea, Ep, tp, tm, phi, coupling=1.0, case="alp"):
-        # k: ALP momentum
-        # p1: positron momentum
-        # p2: electron momentum
-        # l1: initial nucleus momentum
-        # l2: final nucleus momentum
-        c1 = cos(tp)
-        c2 = cos(tm)
-        s1 = sin(tp)
-        s2 = sin(tm)
-        cphi = cos(phi)
-
-        p1 = sqrt(Ep**2 - M_E**2)
-        Em = Ea - Ep
-        p2 = sqrt(Em**2 - M_E**2)
-        k = sqrt(Ea**2 - self.ma**2)
-
-        # 3-vector dot products
-        l2_dot_k = self.ma**2 - k*p1*c1 - k*p2*c2
-        l2_dot_p1 = k*p1*c1 - M_E**2 - p1*p2*(s1*s2*cphi + c1*c2)
-        l2_dot_p2 = k*p2*c2 - M_E**2 - p1*p2*(s1*s2*cphi + c1*c2)
-        p1_dot_p2 = p1*p2*(s1*s2*cphi + c1*c2)
-
-        # 4-vector scalar products
-        kp1 = Ea*Ep - k*p1*c1
-        kp2 = Ea*Em - k*p2*c2
-        kl1 = Ea*self.mN
-        kl2 = Ea*self.mN - l2_dot_k
-        p1p2 = Ep*Em - p1_dot_p2
-        p1l1 = Ep*self.mN
-        p2l1 = Em*self.mN
-        p1l2 = Ep*self.mN - l2_dot_p1
-        p2l2 = Em*self.mN - l2_dot_p2
-
-        m1_2, m2_2, m2_m1 = self.sub_elements(kp1, kp2, kl1, kl2, p1p2, p1l1, p2l1, p1l2, p2l2, case)
-
-        q2 = self.ma**2 + 2*M_E**2 - 2*kp1 - 2*kp2 + 2*p1p2
-
-        propagator1 = q2*(self.ma**2 - 2*kp1)
-        propagator2 = q2*(self.ma**2 - 2*kp2)
-
-        prefactor = power(4*pi*ALPHA*coupling, 2) * self.ff2(sqrt(abs(q2)))
-
-        return prefactor * m1_2 / power(propagator1, 2), \
-                prefactor * m2_2 / power(propagator2, 2), \
-                prefactor * 2 * m2_m1 / (propagator2*propagator1)
+        t1, t2, t12 = self._compute_terms(Ea, Ep, tp, tm, phi, coupling=coupling, case=case)
+        if np.ndim(t1) == 0:
+            return float(t1), float(t2), float(t12)
+        return t1, t2, t12
 
 
 

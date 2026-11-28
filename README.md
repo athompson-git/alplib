@@ -43,6 +43,7 @@ See also requirements.txt; you can use it via ```pip install -r requirements.txt
 - **`C-36` (`prod_xs.py`):** Fixed `free_primakoff_dsigma_dt` to use the forward-Primakoff flux/polarization denominator $8 t^2 (s - M^2)^2$ instead of inverse-Primakoff $4 t^2 \lambda(s, m_a^2, M^2)$ and restored the missing square on $(t - m_a^2)^2$.
 - **`C-37` (`prod_xs.py`):** Fixed `PrimakoffSigmaFF` to use coherent `AtomicPlusNuclearFF` screening (replacing unscreened `helm_ff + atomic_ff`), exact CM $t_{\min,\max}$ limits with log-$|t|$ integration, threshold checks, and full compound-material species weighting.
 - **`C-44` (`prod_xs.py`):** Removed the unphysical `theta_max` cutoff and fixed the squared `(1 + l)` factor in `brem_dsigma_dea_domega`, resolving a $>2500\times$ underestimate and matching `brem_dsigma_dea` in the complete-screening limit.
+- **`C-15` (`matrix_element.py`):** Fixed 3-momentum dot products, missing `l1l2` in `m2_separated`, hardcoded `M_E` vs `self.ml`, and replaced broken `sub_elements` traces in `M2PairProduction` with exact spin-averaged 4D Dirac traces for ALP and SM Bethe-Heitler pair conversion.
 
 
 # Classes and Methods
