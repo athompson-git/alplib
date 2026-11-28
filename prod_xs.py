@@ -43,25 +43,55 @@ def free_primakoff_dsigma_dt(t, s, ma, M, g):
 
 
 class PrimakoffSigmaFF:
-    # Primakoff scattering with Nuclear and Atomic Form factors
+    # Primakoff scattering with combined coherent Nuclear (Helm) and Atomic (Tsai) form factors
     def __init__(self, mat: Material):
         self.mat = mat
         self.z = mat.z[0]
         self.M = mat.m[0]
         self.helm_ff = NuclearHelmFF(mat.n[0], mat.z[0])
         self.atomic_ff = ElectronElasticFF(mat)
-    
+        self.ff2_list = [AtomicPlusNuclearFF(int(n), int(z)) for n, z in zip(mat.n, mat.z)]
+
     def dsigma_dt(self, t, s, ma, M, g):
-        dsigma_dt = free_primakoff_dsigma_dt(t, s, ma, M, g)
-        return dsigma_dt * (self.helm_ff(sqrt(-t)) + self.atomic_ff(sqrt(-t)))
+        t_arr = np.asarray(t, dtype=np.float64)
+        dsigma_dt = free_primakoff_dsigma_dt(t_arr, s, ma, M, g)
+        valid = t_arr < 0.0
+        q = np.where(valid, np.sqrt(np.where(valid, -t_arr, 1.0)), 1.0)
+        ff2 = np.zeros_like(q, dtype=np.float64)
+        for frac, ff in zip(self.mat.frac, self.ff2_list):
+            ff2 = ff2 + frac * np.where(valid & (q > 1e-9), ff(q), 0.0)
+        val = np.where(valid, dsigma_dt * ff2, 0.0)
+        return float(val) if np.ndim(t) == 0 else val
+
+    def _species_xs(self, egamma, ma, g, M, ff):
+        s = M**2 + 2.0 * M * egamma
+        if s <= (M + ma)**2:
+            return 0.0
+        pg_cm = (s - M**2) / (2.0 * sqrt(s))
+        pa_cm = sqrt((s - (M + ma)**2) * (s - (M - ma)**2)) / (2.0 * sqrt(s))
+        ea_cm = sqrt(pa_cm**2 + ma**2)
+        tmin = ma**2 - 2.0 * pg_cm * (ea_cm + pa_cm)
+        tmax = (M**2 * ma**4) / (s * tmin) if ma > 0.0 else 0.0
+        q_min2 = max(-tmax, 1e-16)
+        q_max2 = -tmin
+        if q_max2 <= q_min2:
+            return 0.0
+
+        def integrand_u(u):
+            q2 = exp(u)
+            return q2 * free_primakoff_dsigma_dt(-q2, s, ma, M, g) * ff(sqrt(q2))
+
+        return float(quad(integrand_u, log(q_min2), log(q_max2), epsrel=1e-10, limit=200)[0])
 
     def __call__(self, egamma, ma, g):
-        s = 2*egamma*self.M + self.M**2
-        pa_cm2 = (s - self.M**2)**2 / (4*s)
-        tmin = ma**2 - 2*egamma*(sqrt(pa_cm2 + ma**2) + sqrt(pa_cm2))
-        tmax = ma**2 - 2*egamma*(sqrt(pa_cm2 + ma**2) - sqrt(pa_cm2))
-        
-        return quad(self.dsigma_dt, tmin, tmax, args=(s, ma, self.M, g,))[0]
+        eg_arr = np.asarray(egamma, dtype=np.float64)
+        out = np.zeros_like(eg_arr, dtype=np.float64)
+        for idx, eg in np.ndenumerate(eg_arr):
+            total = 0.0
+            for frac, M, ff in zip(self.mat.frac, self.mat.m, self.ff2_list):
+                total += frac * self._species_xs(float(eg), ma, g, float(M), ff)
+            out[idx] = total
+        return float(out) if np.ndim(egamma) == 0 else out
 
 
 
