@@ -44,6 +44,7 @@ See also requirements.txt; you can use it via ```pip install -r requirements.txt
 - **`C-37` (`prod_xs.py`):** Fixed `PrimakoffSigmaFF` to use coherent `AtomicPlusNuclearFF` screening (replacing unscreened `helm_ff + atomic_ff`), exact CM $t_{\min,\max}$ limits with log-$|t|$ integration, threshold checks, and full compound-material species weighting.
 - **`C-44` (`prod_xs.py`):** Removed the unphysical `theta_max` cutoff and fixed the squared `(1 + l)` factor in `brem_dsigma_dea_domega`, resolving a $>2500\times$ underestimate and matching `brem_dsigma_dea` in the complete-screening limit.
 - **`C-15` (`matrix_element.py`):** Fixed 3-momentum dot products, missing `l1l2` in `m2_separated`, hardcoded `M_E` vs `self.ml`, and replaced broken `sub_elements` traces in `M2PairProduction` with exact spin-averaged 4D Dirac traces for ALP and SM Bethe-Heitler pair conversion.
+- **`C-48` (`det_xs.py`):** Fixed the `coupling_product` `TypeError` crash, replaced the truncated $[10^{-15}, 10^{-5}]$ rad angular sampling and wrong MC volume in `pair_production_sigma` with full-$[0,\pi]$ importance sampling and compound-material weighting.
 
 
 # Classes and Methods

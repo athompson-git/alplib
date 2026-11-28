@@ -136,26 +136,52 @@ def icompton_dsigma_domega(theta, Ea, ma, ge, z=1):
 
 
 
-def pair_production_sigma(Ea, ma, ge, mat: Material, n_samples=1000):
-    m2 = M2PairProduction(ma, mat.m[0], mat.n[0], mat.z[0])
-    
-    tp = np.random.uniform(-15, -5, n_samples)
-    tm = np.random.uniform(-15, -5, n_samples)
+def pair_production_sigma(Ea, ma, ge, mat: Material, n_samples=10000, case="alp"):
+    # External pair conversion cross section (a + N -> e+ e- N, or gamma + N -> e+ e- N for case="sm")
+    # Returns cross section in MeV^-2 via importance-sampled 4D Monte Carlo integration.
+    if np.ndim(Ea) > 0:
+        Ea_arr = np.asarray(Ea, dtype=np.float64)
+        return np.array([pair_production_sigma(float(e), ma, ge, mat, n_samples=n_samples, case=case) for e in Ea_arr.ravel()],
+                        dtype=np.float64).reshape(Ea_arr.shape)
 
-    tp = 10**tp
-    tm = 10**tm
-    mc_vol = tp * tm * (Ea - 2*M_E)*(2*pi)*(pi**2)*log(10)**2
+    ma_eff = 0.0 if case == "sm" else ma
+    if Ea <= 2*M_E or Ea <= ma_eff:
+        return 0.0
 
-    phi = np.random.uniform(0.0, 2*pi, n_samples)
     ep = np.random.uniform(M_E, Ea - M_E, n_samples)
-
-    p1 = sqrt(ep**2 - M_E**2)
     em = Ea - ep
+    p1 = sqrt(ep**2 - M_E**2)
     p2 = sqrt(em**2 - M_E**2)
-    va = sqrt(Ea**2 - ma**2)/Ea
+    va = sqrt((Ea - ma_eff) * (Ea + ma_eff)) / Ea
 
-    m2_wgts = m2.m2(Ea, ep, tp, tm, phi, coupling_product=ge)
+    # Importance sample polar angles tp, tm in [0, pi] with y = 1 / (1 + (theta / theta_s)^2)
+    # matching the Bethe-Heitler / ALP forward peak 1 / (theta^2 + theta_s^2)^2 over the full [0, pi] domain.
+    m_scale = sqrt(max(M_E**2 - 0.25*ma_eff**2, (0.05*M_E)**2)) if ma_eff < 2*M_E else max(M_E, ma_eff)
+    th_s1 = np.minimum(m_scale / ep, pi)
+    th_s2 = np.minimum(m_scale / em, pi)
+    y1_min = 1.0 / (1.0 + (pi / th_s1)**2)
+    y2_min = 1.0 / (1.0 + (pi / th_s2)**2)
+    y1 = np.random.uniform(y1_min, 1.0)
+    y2 = np.random.uniform(y2_min, 1.0)
+    tp = th_s1 * sqrt((1.0 - y1) / y1)
+    tm = th_s2 * sqrt((1.0 - y2) / y2)
+    # sin(theta) dtheta = sinc(theta/pi) * (theta_s^2 / (2 * y^2)) dy
+    jac_tp = (1.0 - y1_min) * (th_s1**2 / (2.0 * y1**2)) * np.sinc(tp / pi)
+    jac_tm = (1.0 - y2_min) * (th_s2**2 / (2.0 * y2**2)) * np.sinc(tm / pi)
 
-    weights = abs(mc_vol * m2_wgts * (p1*p2*sin(tp)*sin(tm)/(512*pi**4)/Ea/va/mat.m[0]**2)/n_samples)
+    # Importance sample azimuth phi in [0, 2*pi] around the back-to-back minimum-q^2 peak at phi = pi
+    s_phi = min(1.0, max(0.02, 2.0 * m_scale / Ea))
+    u_lim = np.arctan(pi / s_phi)
+    u_phi = np.random.uniform(-u_lim, u_lim, n_samples)
+    phi = pi + s_phi * np.tan(u_phi)
+    jac_phi = (2.0 * u_lim) * s_phi / (cos(u_phi)**2)
 
-    return np.sum(weights)
+    phase_space = (Ea - 2*M_E) * jac_phi * jac_tp * jac_tm * (p1 * p2 / (512 * pi**4 * Ea * va))
+
+    total = 0.0
+    for m_i, n_i, z_i, f_i in zip(mat.m, mat.n, mat.z, mat.frac):
+        m2 = M2PairProduction(ma, m_i, n_i, z_i)
+        m2_wgts = m2.m2(Ea, ep, tp, tm, phi, coupling=ge, case=case)
+        total += f_i * float(np.mean(phase_space * m2_wgts / m_i**2))
+
+    return float(total)
