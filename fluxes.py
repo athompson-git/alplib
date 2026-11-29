@@ -1096,7 +1096,7 @@ class FluxPairAnnihilationGamma(AxionFlux):
     def simulate_positron_flux(self):
         self.positron_flux_smeared_energies = []
         self.positron_flux_smeared_wgts = []
-        ep_min = max((self.ma**2 - M_E**2)/(2*M_E), M_E)
+        ep_min = max((self.ma**2 - 2*M_E**2)/(2*M_E), M_E)
         for i in range(self.positron_flux_bin_centers.shape[0]):
             ep_lab = self.positron_flux_bin_centers[i]
             if ep_lab < ep_min:

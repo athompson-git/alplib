@@ -157,26 +157,33 @@ def primakoff_sigma(eg, g, ma, z, r0 = 2.2e-10 / METER_BY_MEV):
 
 
 def epem_to_alp_photon_dsigma_de(ea, ep, g=1.0, ma=1.0, z=1):
-    # e+ e- annihilation into gamma ALP via a virtual photon
-    s = 2 * M_E * (M_E + ep)
-    ps_cm = sqrt((s - ma**2)**2 / (4*s))
-    pp_cm = sqrt(((s - 2*M_E**2)**2 - 4*M_E**4)/ (4*s))
-    es_cm = sqrt(ps_cm**2 + ma**2)
-    ep_cm = sqrt(pp_cm**2 + M_E**2)
+    # e+ e- annihilation into gamma ALP via a virtual photon (dSigma / dEa, MeV^-3)
+    ep_min = max((ma**2 - 2*M_E**2)/(2*M_E), M_E)
+    valid_ep = ep > ep_min
+    ep_s = np.where(valid_ep, ep, ep_min + 1.0)
 
-    beta = sqrt(ep**2 - M_E**2) / (M_E + ep)
-    gamma = power(1-beta**2, -0.5)
+    s = 2 * M_E * (M_E + ep_s)
+    sqrt_s = sqrt(s)
+    ps_cm = (s - ma**2) / (2 * sqrt_s)
+    pp_cm = sqrt(s - 4*M_E**2) / 2
+    es_cm = (s + ma**2) / (2 * sqrt_s)
+    ep_cm = sqrt_s / 2
 
-    costheta =  (ea/gamma - es_cm)/(beta*ps_cm)
+    gamma = (M_E + ep_s) / sqrt_s
+    gamma_beta = sqrt((ep_s - M_E) * (ep_s + M_E)) / sqrt_s
+
+    costheta = (ea - gamma * es_cm) / (gamma_beta * ps_cm)
+    valid = valid_ep & (np.abs(costheta) <= 1.0)
 
     t = ma**2 + M_E**2 - 2 * (ep_cm * es_cm - pp_cm * ps_cm * costheta)
 
-    m_st = z * 4*pi*ALPHA*g**2 * (2*s*M_E**4 + 2*M_E**2 * (ma**4 - s*ma**2 - 2*s*t) \
-        + s*(ma**4 - 2*ma**2 * (s + t) + s**2 + 2*s*t + 2*t**2))/s**2
-    
-    jacobian = 2 * pp_cm / gamma / beta
-    
-    return heaviside(ep - max((ma**2 - M_E**2)/(2*M_E), M_E), 1.0) * jacobian * m_st / (16*pi*(s - 4*M_E**2)*s)
+    # Spin-averaged |M|^2 (1/4 initial e+e- spin avg => pi*ALPHA instead of 4*pi*ALPHA)
+    m_st = z * pi * ALPHA * g**2 * (2*s*M_E**4 + 2*M_E**2 * (ma**4 - s*ma**2 - 2*s*t)
+        + s*(ma**4 - 2*ma**2 * (s + t) + s**2 + 2*s*t + 2*t**2)) / s**2
+
+    # Exact lab Jacobian |dt / dEa| = 2 * pp_cm / (gamma * beta) = 2 * M_E
+    val = np.where(valid, (2 * M_E) * m_st / (16 * pi * (s - 4*M_E**2) * s), 0.0)
+    return float(val) if np.ndim(val) == 0 else val
 
 
 
