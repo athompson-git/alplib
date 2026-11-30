@@ -65,28 +65,30 @@ class AxionFlux:
         self.scatter_axion_weight = np.asarray(rescale_factor * wgt * surv_prob, dtype=np.float64)
 
     def propagate_iso_vol_int(self, geom: DetectorGeometry, decay_width, rescale_factor=1.0):
-        e_a = np.array(self.axion_energy)
-        wgt = np.array(self.axion_flux)
+        e_a = np.asarray(self.axion_energy, dtype=np.float64)
+        wgt = np.asarray(self.axion_flux, dtype=np.float64)
 
         # Get axion Lorentz transformations and kinematics
-        p_a = sqrt(e_a**2 - self.ma**2)
+        p_a = sqrt((e_a - self.ma) * (e_a + self.ma))
         v_a = p_a / e_a
         boost = e_a / self.ma
         tau = boost / decay_width if decay_width > 0.0 else np.inf * np.ones_like(boost)
 
-        surv_prob = np.array([np.exp(-self.det_dist / METER_BY_MEV / v_a[i] / tau[i]) \
-                     for i in range(len(v_a))])
-
-        vol_integrals = []
+        vol_geom = geom.integrate(f_int=lambda x: np.ones_like(x))
+        decay_integrals = []
+        scatter_integrals = []
         for i in range(len(e_a)):
-            # Integrate over the detector volume with weight function P_decay / (4*pi*l^2)
-            # where l is the distance to the source from the volume element
-            f = lambda x : (1 / METER_BY_MEV / v_a[i] / tau[i]) \
-                * np.exp(-x / METER_BY_MEV / v_a[i] / tau[i]) / (4*pi*x**2)
-            vol_integrals.append(geom.integrate(f_int=f))
+            # Integrate over detector volume:
+            #   decay:   int_V (1/l_d) * exp(-r/l_d) / (4*pi*r^2) d^3x
+            #   scatter: det_area * <exp(-r/l_d) / (4*pi*r^2)>_V (reduces to det_area/(4*pi*L^2)*exp(-L/l_d) in far field)
+            inv_ld = (1.0 / METER_BY_MEV / v_a[i] / tau[i]) if np.isfinite(tau[i]) else 0.0
+            f_decay = lambda x, inv_ld=inv_ld: inv_ld * np.exp(-x * inv_ld) / (4*pi*x**2)
+            f_scatter = lambda x, inv_ld=inv_ld: np.exp(-x * inv_ld) / (4*pi*x**2)
+            decay_integrals.append(geom.integrate(f_int=f_decay))
+            scatter_integrals.append(self.det_area * geom.integrate(f_int=f_scatter) / vol_geom)
 
-        self.decay_axion_weight = np.asarray(rescale_factor * wgt * np.array(vol_integrals), dtype=np.float64)
-        self.scatter_axion_weight = np.asarray(rescale_factor * wgt * surv_prob, dtype=np.float64)
+        self.decay_axion_weight = np.asarray(rescale_factor * wgt * np.array(decay_integrals), dtype=np.float64)
+        self.scatter_axion_weight = np.asarray(rescale_factor * wgt * np.array(scatter_integrals), dtype=np.float64)
 
 
 
@@ -247,9 +249,9 @@ class FluxComptonIsotropic(AxionFlux):
     def propagate_iso_vol_int(self, geom: DetectorGeometry, new_coupling=None):
         if new_coupling is not None:
             rescale=power(new_coupling/self.ge, 2)
-            super().propagate_iso_vol_int(geom, W_ee(new_coupling, self.ma), rescale)
+            super().propagate_iso_vol_int(geom, self.decay_width(new_coupling, self.ma), rescale)
         else:
-            super().propagate_iso_vol_int(geom, W_ee(self.ge, self.ma))
+            super().propagate_iso_vol_int(geom, self.decay_width(self.ge, self.ma))
 
 
 
@@ -375,9 +377,9 @@ class FluxBremIsotropic(AxionFlux):
     def propagate_iso_vol_int(self, geom: DetectorGeometry, new_coupling=None):
         if new_coupling is not None:
             rescale=power(new_coupling/self.ge, 2)
-            super().propagate_iso_vol_int(geom, W_ee(new_coupling, self.ma), rescale)
+            super().propagate_iso_vol_int(geom, self.decay_width(new_coupling, self.ma), rescale)
         else:
-            super().propagate_iso_vol_int(geom, W_ee(self.ge, self.ma))
+            super().propagate_iso_vol_int(geom, self.decay_width(self.ge, self.ma))
 
 
 
@@ -468,9 +470,9 @@ class FluxResonanceIsotropic(AxionFlux):
     def propagate_iso_vol_int(self, geom: DetectorGeometry, new_coupling=None):
         if new_coupling is not None:
             rescale=power(new_coupling/self.ge, 2)
-            super().propagate_iso_vol_int(geom, W_ee(new_coupling, self.ma), rescale)
+            super().propagate_iso_vol_int(geom, self.decay_width(new_coupling, self.ma), rescale)
         else:
-            super().propagate_iso_vol_int(geom, W_ee(self.ge, self.ma))
+            super().propagate_iso_vol_int(geom, self.decay_width(self.ge, self.ma))
 
 
 
@@ -553,9 +555,9 @@ class FluxPairAnnihilationIsotropic(AxionFlux):
     def propagate_iso_vol_int(self, geom: DetectorGeometry, new_coupling=None):
         if new_coupling is not None:
             rescale=power(new_coupling/self.ge, 2)
-            super().propagate_iso_vol_int(geom, W_ee(new_coupling, self.ma), rescale)
+            super().propagate_iso_vol_int(geom, self.decay_width(new_coupling, self.ma), rescale)
         else:
-            super().propagate_iso_vol_int(geom, W_ee(self.ge, self.ma))
+            super().propagate_iso_vol_int(geom, self.decay_width(self.ge, self.ma))
 
 
 
