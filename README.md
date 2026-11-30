@@ -263,3 +263,8 @@ plt.xlabel(r"$E$ [GeV]")
 plt.yscale('log')
 plt.show()
 ```
+
+
+# Acknowledgments
+
+We thank **Darcy Newmark**, **Wei-Chih Huang**, **Pratyush Kumar Patel**, **Luke Chaplinsky**, **Scott Hertel**, **Ankur Verma**, and **Anirudh Chandra Shekar** for helpful discussions, usage feedback, and bug reports that helped improve `alplib`.
