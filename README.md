@@ -47,6 +47,7 @@ See also requirements.txt; you can use it via ```pip install -r requirements.txt
 - **`C-48` (`det_xs.py`):** Fixed the `coupling_product` `TypeError` crash, replaced the truncated $[10^{-15}, 10^{-5}]$ rad angular sampling and wrong MC volume in `pair_production_sigma` with full-$[0,\pi]$ importance sampling and compound-material weighting.
 - **`C-39` (`prod_xs.py`, `fluxes.py`):** Added the missing $1/4$ initial $e^+e^-$ spin average, fixed the kinematic threshold to $(m_a^2 - 2m_e^2)/(2m_e)$, and enforced $|\cos\theta| \le 1$ bounds in `epem_to_alp_photon_dsigma_de` (resolving a $4\times$ overestimate in `FluxPairAnnihilationGamma`).
 - **`C-35` (`cross_section_mc.py`, `generators.py`, `fluxes.py`):** Passed explicit parent mass `mp` to `Decay2Body` and parameterized `lorentz_boost` with cancellation-free $(\gamma, \gamma\vec{\beta})$, eliminating $+31\%$ energy errors at $\gamma = 10^8$ and `NaN` 4-vectors at $\gamma \ge 10^9$.
+- **`C-49` (`photon_xs.py`):** Fixed `left=0.0, right=0.0` to `left=-np.inf, right=-np.inf` in `AbsCrossSection` and `PECrossSection` so out-of-range energies return `0.0` instead of $10^0 = 1.0\text{ cm}^2$.
 
 
 # Classes and Methods
