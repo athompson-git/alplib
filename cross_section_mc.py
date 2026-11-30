@@ -511,8 +511,8 @@ class Scatter2to3MC:
 
     
 class Decay2Body:
-    def __init__(self, p_parent: LorentzVector, m1, m2, n_samples=1000):
-        self.mp = p_parent.mass()  # parent particle
+    def __init__(self, p_parent: LorentzVector, m1, m2, n_samples=1000, mp=None):
+        self.mp = p_parent.mass() if mp is None else float(mp)  # parent particle mass
         self.m1 = m1  # decay body 1
         self.m2 = m2  # decay body 2
 
@@ -525,8 +525,8 @@ class Decay2Body:
         self.p2_lab_4vectors = []
         self.weights = np.array([])
     
-    def set_new_decay(self, p_parent: LorentzVector, m1, m2):
-        self.mp = p_parent.mass()  # parent particle
+    def set_new_decay(self, p_parent: LorentzVector, m1, m2, mp=None):
+        self.mp = p_parent.mass() if mp is None else float(mp)  # parent particle mass
         self.m1 = m1  # decay body 1
         self.m2 = m2  # decay body 2
 
@@ -548,6 +548,8 @@ class Decay2Body:
         theta1_rnd = arccos(1 - 2*np.random.ranf(self.n_samples))
 
         v_in = -self.lv_p.get_3velocity()
+        gamma = self.lv_p.energy() / self.mp
+        gamma_beta = (-1.0 / self.mp) * self.lv_p.get_3momentum()
 
         self.p1_cm_4vectors = [LorentzVector(e1_cm,
                             p_cm*cos(phi1_rnd[i])*sin(theta1_rnd[i]),
@@ -557,8 +559,8 @@ class Decay2Body:
                             -p_cm*cos(phi1_rnd[i])*sin(theta1_rnd[i]),
                             -p_cm*sin(phi1_rnd[i])*sin(theta1_rnd[i]),
                             -p_cm*cos(theta1_rnd[i])) for i in range(self.n_samples)]
-        self.p1_lab_4vectors = [lorentz_boost(p1, v_in) for p1 in self.p1_cm_4vectors]
-        self.p2_lab_4vectors = [lorentz_boost(p2, v_in) for p2 in self.p2_cm_4vectors]
+        self.p1_lab_4vectors = [lorentz_boost(p1, v_in, gamma=gamma, gamma_beta=gamma_beta) for p1 in self.p1_cm_4vectors]
+        self.p2_lab_4vectors = [lorentz_boost(p2, v_in, gamma=gamma, gamma_beta=gamma_beta) for p2 in self.p2_cm_4vectors]
         self.weights = np.ones(self.n_samples) / self.n_samples
     
     def decay_from_flux(self):
@@ -656,9 +658,9 @@ class Decay3Body:
         ea_min = self.m3
         ea_max = (self.m_parent**2 + self.m3**2 - self.m2**2 - self.m1**2)/(2*self.m_parent)
 
-        # Boost to lab frame
-        beta = self.parent_p4.momentum() / self.parent_p4.energy()
-        boost = power(1-beta**2, -0.5)
+        # Boost to lab frame using cancellation-free (gamma, gamma*beta) from known self.m_parent
+        gamma_parent = self.parent_p4.energy() / self.m_parent
+        gamma_beta_parent = (-1.0 / self.m_parent) * self.parent_p4.get_3momentum()
         beta_parent = -self.parent_p4.get_3velocity()
 
         # Draw random variate energies and angles in the parent rest frame
@@ -671,7 +673,10 @@ class Decay3Body:
                             -p3_rnd[i]*cos(phi3_rnd[i])*sin(theta3_rnd[i]),
                             -p3_rnd[i]*sin(phi3_rnd[i])*sin(theta3_rnd[i]),
                             -p3_rnd[i]*cos(theta3_rnd[i])) for i in range(self.n_samples)]
-        self.p3_lab_4vectors = [lorentz_boost(p1, beta_parent) for p1 in self.p3_cm_4vectors]
+        self.p3_lab_4vectors = [
+            lorentz_boost(p1, beta_parent, gamma=gamma_parent, gamma_beta=gamma_beta_parent)
+            for p1 in self.p3_cm_4vectors
+        ]
 
         # Draw weights from the PDF: (Jacobian) * dGamma/dE_CM * MC volume
         mc_factor = (ea_max - ea_min)/self.total_width/self.n_samples
@@ -684,21 +689,45 @@ class Decay3Body:
 
 
 
-def lorentz_boost(momentum: LorentzVector, v: Vector3):
+def lorentz_boost(momentum: LorentzVector, v: Vector3, gamma=None, gamma_beta=None):
     """
-    Lorentz boost momentum to a new frame with velocity v
+    Lorentz boost momentum to a new frame with velocity v (or explicit gamma and gamma_beta = gamma * v
+    to avoid catastrophic 1 - beta^2 cancellation at ultra-relativistic gamma >= 1e6).
     :param momentum: four vector
-    :param v: velocity of new frame, 3-dimention
+    :param v: velocity of new frame, 3-dimension (ignored when gamma and gamma_beta are provided)
+    :param gamma: optional Lorentz factor of the boost
+    :param gamma_beta: optional 3-vector (Vector3 or array-like) equal to gamma * v
     :return: boosted momentum
     """
-    n = v.unit_vec().vec
-    beta = v.mag()
-    if beta == 0.0:
-        return momentum
-    gamma = 1/np.sqrt(1-beta**2)
-    mat = np.array([[gamma, -gamma*beta*n[0], -gamma*beta*n[1], -gamma*beta*n[2]],
-                    [-gamma*beta*n[0], 1+(gamma-1)*n[0]*n[0], (gamma-1)*n[0]*n[1], (gamma-1)*n[0]*n[2]],
-                    [-gamma*beta*n[1], (gamma-1)*n[1]*n[0], 1+(gamma-1)*n[1]*n[1], (gamma-1)*n[1]*n[2]],
-                    [-gamma*beta*n[2], (gamma-1)*n[2]*n[0], (gamma-1)*n[2]*n[1], 1+(gamma-1)*n[2]*n[2]]])
-    boosted_p4 = mat @ momentum.pmu
-    return LorentzVector(boosted_p4[0], boosted_p4[1], boosted_p4[2], boosted_p4[3])
+    if gamma is not None and gamma_beta is not None:
+        u_vec = gamma_beta.vec if isinstance(gamma_beta, Vector3) else np.asarray(gamma_beta, dtype=np.float64)
+        u = float(np.linalg.norm(u_vec))
+        g = float(gamma)
+        if u == 0.0:
+            return LorentzVector(momentum.p0, momentum.p1, momentum.p2, momentum.p3)
+        n = u_vec / u
+    else:
+        beta = float(v.mag())
+        if beta == 0.0:
+            return LorentzVector(momentum.p0, momentum.p1, momentum.p2, momentum.p3)
+        n = v.unit_vec().vec
+        g = 1.0 / np.sqrt((1.0 - beta) * (1.0 + beta))
+        u = g * beta
+
+    E = float(momentum.p0)
+    p = momentum.momentum3.vec
+    p_mag = float(np.linalg.norm(p))
+    p_par = float(np.dot(p, n))
+    p_perp = p - p_par * n
+
+    if p_par > 0.0 and (E >= p_mag or (p_mag - E) <= 1e-12 * p_mag):
+        # Cancellation-free boost for anti-aligned timelike/null 4-vectors using gamma^2 - u^2 = 1
+        e2_minus_ppar2 = max((E - p_mag) * (E + p_mag), 0.0) + float(np.dot(p_perp, p_perp))
+        E_new = (E * E + u * u * e2_minus_ppar2) / (g * E + u * p_par)
+        p_par_new = (p_par * p_par - u * u * e2_minus_ppar2) / (g * p_par + u * E)
+    else:
+        E_new = g * E - u * p_par
+        p_par_new = g * p_par - u * E
+
+    p_new = p_perp + p_par_new * n
+    return LorentzVector(E_new, p_new[0], p_new[1], p_new[2])

@@ -1035,7 +1035,7 @@ class FluxNeutralMeson2BodyDecay(AxionFlux):
     def simulate(self):
         for m in self.meson_flux:
             pi0_p4 = LorentzVector(m[3], m[0], m[1], m[2])
-            mc = Decay2Body(pi0_p4, m1=self.boson_mass, m2=0.0, n_samples=self.n_samples)
+            mc = Decay2Body(pi0_p4, m1=self.boson_mass, m2=0.0, n_samples=self.n_samples, mp=self.m_meson)
             mc.decay()
 
             ap_energies = np.array([lv.energy() for lv in mc.p1_lab_4vectors])

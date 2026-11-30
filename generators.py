@@ -101,7 +101,7 @@ class PhotonEventGenerator:
 
         # set up decay mc
         alp_p4 = LorentzVector()
-        mc = Decay2Body(alp_p4, m1=0.0, m2=0.0, n_samples=n_samples)
+        mc = Decay2Body(alp_p4, m1=0.0, m2=0.0, n_samples=n_samples, mp=self.flux.ma)
 
         p4_photon1_list = []
         p4_photon2_list = []
@@ -115,10 +115,10 @@ class PhotonEventGenerator:
 
         for i in range(n_flux):
             ea = self.flux.axion_energy[i]
-            pa = sqrt(ea**2 - self.flux.ma**2)
+            pa = sqrt((ea - self.flux.ma) * (ea + self.flux.ma))
 
             alp_p4.set_p4(ea, pa*cos(phis[i])*sin(thetas[i]), pa*sin(phis[i])*sin(thetas[i]), pa*cos(thetas[i]))
-            mc.set_new_decay(alp_p4, m1=0.0, m2=0.0)
+            mc.set_new_decay(alp_p4, m1=0.0, m2=0.0, mp=self.flux.ma)
             mc.decay()
 
             p4_photon1_list.extend([lv for lv in mc.p1_lab_4vectors])
