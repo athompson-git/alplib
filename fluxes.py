@@ -110,6 +110,24 @@ class FluxPrimakoff(AxionFlux):
 
 
 
+def _target_photon_sigma_mev(target_photon_xs, gamma_energy):
+    sigma = target_photon_xs.sigma_mev(gamma_energy)
+    if not np.isfinite(sigma) or sigma <= 0.0:
+        mat_name = getattr(target_photon_xs, "mat_name", "unknown")
+        pe_data = getattr(target_photon_xs, "pe_data", None)
+        if pe_data is not None and len(pe_data) > 0:
+            e_min = float(np.min(pe_data[:, 0]))
+            e_max = float(np.max(pe_data[:, 0]))
+            range_msg = f" (supported range: [{e_min}, {e_max}] MeV)"
+        else:
+            range_msg = ""
+        raise ValueError(
+            f"Photon energy {float(gamma_energy)} MeV is outside photon attenuation "
+            f"table coverage for material '{mat_name}'{range_msg}."
+        )
+    return sigma
+
+
 class FluxPrimakoffIsotropic(AxionFlux):
     """
     Generator for Primakoff-produced axion flux
@@ -135,11 +153,14 @@ class FluxPrimakoffIsotropic(AxionFlux):
     def simulate_single(self, photon):
         gamma_energy = photon[0]
         gamma_wgt = photon[1]
-        if gamma_energy < self.ma:
+        if gamma_wgt == 0.0:
+            return
+        if gamma_energy <= self.ma:
             return
 
+        sigma_abs = _target_photon_sigma_mev(self.target_photon_xs, gamma_energy)
         xs = primakoff_sigma(gamma_energy, self.gagamma, self.ma, self.target_z)
-        br = xs / self.target_photon_xs.sigma_mev(gamma_energy)
+        br = xs / sigma_abs
         self.axion_energy.append(gamma_energy)
         self.axion_flux.append(gamma_wgt * br)
 
@@ -212,14 +233,17 @@ class FluxComptonIsotropic(AxionFlux):
     def simulate_single(self, photon):
         gamma_energy = photon[0]
         gamma_wgt = photon[1]
-
-        s = 2 * M_E * gamma_energy + M_E ** 2
-        if s < (M_E + self.ma)**2:
+        if gamma_wgt == 0.0:
             return
 
+        s = 2 * M_E * gamma_energy + M_E ** 2
+        if gamma_energy <= self.ma + self.ma**2 / (2.0 * M_E) or s <= (M_E + self.ma)**2:
+            return
+
+        sigma_abs = _target_photon_sigma_mev(self.target_photon_xs, gamma_energy)
         ea_rnd = np.random.uniform(self.ma, gamma_energy, self.n_samples)
         mc_xs = (gamma_energy - self.ma) * compton_dsigma_dea(ea_rnd, gamma_energy, self.ge, self.ma, self.target_z) / self.n_samples
-        diff_br = mc_xs / self.target_photon_xs.sigma_mev(gamma_energy)
+        diff_br = mc_xs / sigma_abs
 
         for i in range(self.n_samples):
             self.axion_energy.append(ea_rnd[i])
